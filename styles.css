@@ -72,3 +72,23 @@
 @media(min-width:361px) and (max-width:700px){#nav button{padding-left:4px;padding-right:4px}}
 
 .poster-guide{margin:16px 0;border:1px solid var(--mode-line);border-radius:12px;padding:12px 14px;background:var(--mode-soft)}.poster-guide summary{font-size:14px}.poster-guide p{font-size:14px;line-height:1.8;margin:12px 0 0}.poster-template{font-size:16px!important;color:var(--ink);overflow-wrap:anywhere}
+
+/* Learning meters: readable counts, visible completion and native accessibility. */
+.learned-meter{display:flex;align-items:center;gap:10px;width:100%;min-width:0;margin-top:10px}
+.learning-meter{display:block;flex:1;width:100%;min-width:0;height:9px;appearance:none;-webkit-appearance:none;border:0;border-radius:999px;overflow:hidden;background:#d9e7e4;accent-color:var(--mode,#16616a)}
+.learning-meter::-webkit-progress-bar{background:#d9e7e4;border-radius:999px}
+.learning-meter::-webkit-progress-value{background:var(--mode,#16616a);border-radius:999px}
+.learning-meter::-moz-progress-bar{background:var(--mode,#16616a);border-radius:999px}
+.meter-percent{flex:none;font-size:14px;font-weight:750;line-height:1.5;color:var(--mode,#16616a);font-variant-numeric:tabular-nums}
+.stat .learned-meter{margin-top:14px}.situation-card .learned-meter{margin-top:12px}.category .learned-meter{margin-top:12px}
+.lesson-progress{padding:16px 0;margin-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.privacy-note{padding:18px 0;margin:0 0 20px}.privacy-note summary{font-size:14px}.privacy-note p{font-size:14px;line-height:1.8}
+/* The departure date is fixed; only the day count changes at midnight in Japan. */
+.trip-countdown{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:0 0 24px;padding:25px 30px;border-radius:20px;background:linear-gradient(120deg,#123f4a,#1c6266);color:#fff;box-shadow:0 9px 25px #123f4a12}
+.countdown-heading{min-width:0}.trip-countdown .eyebrow{display:block;color:#f6d28d;font-size:12px;letter-spacing:1.5px}
+.trip-countdown h2{font-size:24px;line-height:1.5;margin:8px 0;color:#fff}
+.trip-countdown time{font-size:16px;color:#e2efed}.countdown-zone{display:inline-block;margin-left:10px;font-size:12px;color:#c5dedb}
+.countdown-number{display:flex;align-items:baseline;gap:10px;white-space:nowrap}.countdown-number>span{font-size:16px;color:#e2efed}.countdown-number strong{font-size:clamp(48px,6vw,72px);line-height:1.1;font-weight:800;letter-spacing:-2px;color:#f6d28d;font-variant-numeric:tabular-nums}
+.countdown-launch{text-align:right}.countdown-launch strong{display:block;font-size:28px;line-height:1.5;color:#f6d28d}.countdown-launch>span{font-size:14px;color:#e2efed}
+@media(max-width:700px){.trip-countdown{padding:20px;gap:16px;flex-wrap:wrap;border-radius:16px;margin-bottom:20px}.trip-countdown h2{font-size:22px}.countdown-number{margin-left:auto;gap:8px}.countdown-number strong{font-size:52px}.countdown-zone{display:block;margin:5px 0 0}.countdown-launch{margin-left:auto}.countdown-launch strong{font-size:24px}.stat .meter-percent{font-size:14px}}
+@media(max-width:360px){.trip-countdown{padding:18px}.countdown-heading{flex-basis:100%}.countdown-number,.countdown-launch{margin-left:0}}

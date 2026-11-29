@@ -77,5 +77,13 @@
     const results=variants.map(v=>compare(expand(v),expand(actual)));
     return results.reduce((best,r)=>r.score>best.score?r:best,results[0]);
   }
-  root.AussieCore={words,compare,cleanState,reviewOrder,spokenCheck,dailyPlan};
+  // 日本時間の暦日で計算。端末のタイムゾーンや夏時間の影響を受けません。
+  function trainingCountdown(now=new Date()) {
+    const date='2027-03-07', [year,month,day]=date.split('-').map(Number);
+    const tokyo=new Date(new Date(now).getTime()+9*60*60*1000);
+    const currentDay=Date.UTC(tokyo.getUTCFullYear(),tokyo.getUTCMonth(),tokyo.getUTCDate());
+    const difference=Math.round((Date.UTC(year,month-1,day)-currentDay)/86400000);
+    return {date,days:Math.max(0,difference),started:difference<=0};
+  }
+  root.AussieCore={words,compare,cleanState,reviewOrder,spokenCheck,dailyPlan,trainingCountdown};
 })(typeof window==='undefined'?globalThis:window);

@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const data=JSON.parse(read('phrases.json'));
-function boot({stored=null,storageFails=false,media=false,sr=false,hash='',getMedia}={}){
+function boot({stored=null,storageFails=false,media=false,sr=false,hash='',getMedia,now}={}){
  const elements=new Map(), events={},timeouts=new Map(), revokes=[],spoken=[],tracks=[],recorders=[],recognizers=[],urls=[];let timer=0,blobId=0;
  class Element {
   constructor(id){this.id=id;this._html='';this.textContent='';this.value='';this.disabled=false;this.children=[];this.classList={add(){},remove(){},toggle(){}};}
@@ -20,8 +20,11 @@ function boot({stored=null,storageFails=false,media=false,sr=false,hash='',getMe
  class Recognition {
   constructor(){recognizers.push(this);}start(){this.onstart?.();}stop(){this.stopped=true;}abort(){this.aborted=true;}deliver(e){this.onresult?.(e);this.onend?.();}
  }
+ let clock=now===undefined?null:new Date(now).getTime();
+ const ClockDate=clock===null?Date:class extends Date{constructor(...args){super(...(args.length?args:[clock]));}static now(){return clock;}};
+ const setNow=value=>{clock=new Date(value).getTime();};
  const storage=new Map(stored?[['aussie-english-v1',JSON.stringify(stored)]]:[]);
- const ctx={console,Blob,Date,Set,Map,Array,Object,String,Number,JSON,Math,Error,RegExp,Promise,
+ const ctx={console,Blob,Date:ClockDate,Set,Map,Array,Object,String,Number,JSON,Math,Error,RegExp,Promise,
  document:{getElementById:id=>elements.get(id)||null,createElement:tag=>new Element(tag),addEventListener:(t,fn)=>events[t]=fn,hidden:false},
  localStorage:{getItem:k=>{if(storageFails)throw Error('denied');return storage.get(k)||null;},setItem:(k,v)=>{if(storageFails)throw Error('denied');storage.set(k,v);}},
  location:{hash},history:{replaceState(a,b,v){ctx.location.hash=v;}},
@@ -39,7 +42,7 @@ function boot({stored=null,storageFails=false,media=false,sr=false,hash='',getMe
  const change=(id,value,checked)=>events.change({target:{id,value,checked}});
  const input=(id,value)=>{elements.get(id).value=value;events.input({target:{id,value}});};
  const saved=()=>JSON.parse(storage.get('aussie-english-v1')||'{}');
- return {ctx,elements,events,click,advanceFeedback,finishPartner,change,input,saved,spoken,tracks,recorders,recognizers,revokes,urls,timeouts,flush,html:()=>elements.get('app').innerHTML};
+ return {ctx,elements,events,click,advanceFeedback,finishPartner,change,input,saved,setNow,spoken,tracks,recorders,recognizers,revokes,urls,timeouts,flush,html:()=>elements.get('app').innerHTML};
 }
 test('原教材129件を保持し、追加94件を含む223件のJSONと配信JSが一致',()=>{
  assert.equal(data.length,223);assert.equal(new Set(data.map(p=>p.id)).size,223);
@@ -105,7 +108,7 @@ test('分岐練習も一度のスタートで自動進行し、会話完了は�
  const b=boot({sr:true});b.click('tab',{value:'role'});b.click('situation-select',{value:'カフェ'});b.click('role-branch');b.click('conversation-start');b.finishPartner();
  b.recognizers.at(-1).deliver({results:[[{transcript:'Can I get a latte'}]]});b.advanceFeedback();b.finishPartner();b.recognizers.at(-1).deliver({results:[[{transcript:'I’m having it here.'}]]});b.advanceFeedback();b.finishPartner();b.finishPartner();assert.match(b.html(),/Good on ya!/);assert.equal(Object.values(b.saved().days)[0],1);
 });
-test('解答・検索・会話・バックアップ由来の文字列はHTMLエスケープ',()=>{
+test('音声認識由来の文字列はHTMLエスケープ',()=>{
  const b=boot({sr:true});b.click('tab',{value:'quiz'});b.click('situation-select',{value:'すべて'});b.click('quiz-recognize');b.recognizers[0].deliver({results:[[{transcript:'<img src=x onerror=alert(1)>'}]]});assert.doesNotMatch(b.html(),/<img src=x/);assert.match(b.html(),/&lt;img/);
 });
 test('静的参照は全て相対パス・存在し、外部APIや有料依存がない',()=>{
@@ -114,17 +117,16 @@ test('静的参照は全て相対パス・存在し、外部APIや有料依存�
  assert.match(read('styles.css'),/@media\(max-width:700px\)/);assert.match(html,/<html lang="ja">/);
 });
 
-test('バックアップ復元は確認後に置換し、不正・巨大ファイルを拒否',async()=>{
- const b=boot();b.click('tab',{value:'progress'});
- const load=async text=>{b.events.change({target:{id:'import-file',files:[{size:text.length,text:async()=>text}]}});await b.flush();};
- await load(JSON.stringify({done:{5:true,999:true},star:{6:true},attempts:{5:3}}));assert.equal(b.saved().done[5],true);assert.equal(b.saved().done[999],undefined);
- const before=JSON.stringify(b.saved());await load('not json');assert.equal(JSON.stringify(b.saved()),before);
- await load(JSON.stringify({done:[],star:{}}));assert.equal(JSON.stringify(b.saved()),before);
- b.ctx.confirm=()=>false;await load(JSON.stringify({done:{1:true},star:{}}));assert.equal(JSON.stringify(b.saved()),before);
- b.events.change({target:{id:'import-file',files:[{size:3*1024*1024,text:async()=>''}]}});await b.flush();assert.match(b.elements.get('toast').textContent,/大きすぎます/);
+test('バックアップUIと旧保存・復元操作を削除し、端末内の記録は保持する',()=>{
+ const b=boot({stored:{done:{5:true},star:{54:true},attempts:{5:3},sessions:2}});
+ assert.doesNotMatch(b.html(),/バックアップ|JSONで保存|type="file"|data-action="(?:export|import)"/);
+ const before=JSON.stringify(b.saved());b.click('export');assert.doesNotThrow(()=>b.click('import'));
+ assert.doesNotThrow(()=>b.events.change({target:{id:'import-file',files:[{text:()=>{throw Error('must not read');}}]}}));
+ assert.equal(JSON.stringify(b.saved()),before);assert.equal(b.urls.length,0);
+ b.click('tab',{value:'learn'});b.click('situation-select',{value:'すべて'});b.click('select',{id:'2'});b.click('done');
+ assert.equal(b.saved().done[5],true);assert.equal(b.saved().done[2],true);assert.equal(b.saved().star[54],true);assert.equal(b.saved().attempts[5],3);
+ const restored=boot({stored:b.saved()});assert.match(restored.html(),/<strong>2<small> \/ 223/);assert.doesNotMatch(restored.html(),/バックアップ/);
 });
-
-
 test('全223会話は空でなく、選択可能なA/B役がある',()=>{
  for(const p of data){assert.ok(p.dialogue.length>=2);assert.ok(p.dialogue.some(d=>d.role==='A'));assert.ok(p.dialogue.some(d=>d.role==='B'));for(const d of p.dialogue)assert.ok(typeof d.text==='string'&&d.text.length>0);}
 });
@@ -303,10 +305,10 @@ test('既存129件の学習記録を保持したまま新教材を未学習で�
  const done=Object.fromEntries(data.slice(0,129).map(p=>[p.id,true]));const b=boot({stored:{done,star:{54:true},attempts:{54:8}}});assert.match(b.html(),/<strong>129<small> \/ 223/);b.click('tab',{value:'learn'});b.click('situation-select',{value:'ホームステイ'});assert.match(b.html(),/No. 130/);assert.match(b.html(),/>覚えた！<\/button>/);b.click('done');assert.equal(b.saved().done[54],true);assert.equal(b.saved().attempts[54],8);assert.equal(b.saved().done[130],true);
 });
 
-test('ホームに記録・苦手・復元を統合し、旧記録URLもホームに案内',()=>{
+test('ホームに記録と苦手を統合し、旧記録URLもホームに案内',()=>{
  const b=boot({hash:'#progress',stored:{star:{54:true},done:{1:true},attempts:{1:2}}});
  assert.doesNotMatch(b.elements.get('nav').innerHTML,/data-value="progress"/);
- assert.match(b.html(),/G’day/);assert.match(b.html(),/学びの足あと/);assert.match(b.html(),/記録のバックアップ/);
+ assert.match(b.html(),/G’day/);assert.match(b.html(),/学びの足あと/);assert.match(b.html(),/学習記録はこの端末のブラウザに自動保存/);assert.doesNotMatch(b.html(),/記録のバックアップ/);
  assert.equal((b.html().match(/class="stats"/g)||[]).length,1);
  b.click('select',{id:'54'});assert.match(b.html(),/No. 054/);assert.match(b.html(),/フレーズ学習/);
 });
@@ -422,4 +424,73 @@ test('数字・短縮形の音声表記差を吸収し、異なる数値は一�
  assert.equal(C.spokenCheck('We haven’t tested that yet, so we can’t say for sure.','We have not tested that yet so we cannot say for sure').score,100);
  assert.equal(C.spokenCheck('twenty-four samples','24 samples').score,100);
  assert.ok(C.spokenCheck('five times','four times').score<100);assert.ok(C.spokenCheck('fifteen samples','fifty samples').score<100);
+});
+
+function progressMeters(html){
+ return [...html.matchAll(/<progress\b([^>]*)>/g)].map(([,attrs])=>{
+  const attr=name=>attrs.match(new RegExp(`(?:^|\\s)${name}="([^"]*)"`))?.[1];
+  return {label:attr('aria-label'),value:Number(attr('value')),max:Number(attr('max')),text:attr('aria-valuetext')};
+ });
+}
+test('学習済みメーターは保存済み件数を使い、未完了の222件を100%にしない',()=>{
+ for(const count of [0,111,222,223]){
+  const done=Object.fromEntries(data.slice(0,count).map(p=>[p.id,true])),b=boot({stored:{done}});
+  const overall=progressMeters(b.html()).find(x=>x.label==='全フレーズの学習済み');
+  assert.equal(overall.value,count);assert.equal(overall.max,223);assert.match(overall.text,new RegExp(`${count} / 223`));
+  if(count===222){assert.match(overall.text,/99%/);assert.match(b.html(),/99% READY/);assert.doesNotMatch(b.html(),/100% READY/);}
+  if(count===223){assert.match(overall.text,/100%/);assert.match(b.html(),/100% READY/);}
+ }
+});
+test('各モードの13場面に学習済みメーターを表示し、場面別の分母を使う',()=>{
+ const b=boot({stored:{done:{54:true,55:true,67:true}}});
+ for(const mode of ['learn','speak','quiz','role']){
+  b.click('tab',{value:mode});const meters=progressMeters(b.html());assert.equal(meters.length,13);
+  const cafe=meters.find(x=>x.label==='カフェの学習済み'),airport=meters.find(x=>x.label==='空港・機内の学習済み');
+  assert.equal(cafe.value,2);assert.equal(cafe.max,24);assert.equal(airport.value,1);assert.equal(airport.max,30);
+ }
+});
+test('覚えたの登録・解除で一覧・場面・ホームのメーターと自動保存が連動する',()=>{
+ const b=boot();b.click('tab',{value:'learn'});b.click('situation-select',{value:'カフェ'});b.click('done');
+ const get=label=>progressMeters(b.html()).find(x=>x.label===label);
+ assert.equal(get('このリストの学習済み').value,1);assert.equal(get('このリストの学習済み').max,24);assert.equal(b.saved().done[54],true);
+ b.click('situations-back');assert.equal(get('カフェの学習済み').value,1);
+ b.click('tab',{value:'home'});assert.equal(get('全フレーズの学習済み').value,1);assert.equal(get('カフェの学習済み').value,1);
+ b.click('tab',{value:'learn'});b.click('situation-select',{value:'カフェ'});b.click('done');assert.equal(get('このリストの学習済み').value,0);assert.equal(b.saved().done[54],false);
+});
+test('2027年3月7日のカウントダウンは日本時間の暦日で計算する',()=>{
+ const C=boot().ctx.AussieCore;
+ for(const [now,days,started] of [
+  ['2026-11-29T00:00:00+09:00',98,false],
+  ['2027-01-01T00:00:00+09:00',65,false],
+  ['2027-02-28T15:00:00Z',6,false],
+  ['2027-03-06T14:59:59.999Z',1,false],
+  ['2027-03-06T15:00:00Z',0,true],
+  ['2027-03-07T00:30:00+11:00',1,false],
+  ['2027-03-06T23:30:00-08:00',0,true],
+  ['2028-03-07T00:00:00Z',0,true]
+ ]){
+  const value=C.trainingCountdown(new Date(now));assert.equal(value.date,'2027-03-07');assert.equal(value.days,days,now);assert.equal(value.started,started,now);
+ }
+});
+test('ホーム上部に開始日と残り日数を表示し、当日・経過後は研修スタートに切り替える',()=>{
+ const b=boot({now:'2026-11-29T00:00:00+09:00'});assert.match(b.html(),/datetime="2027-03-07"/);assert.match(b.html(),/2027年3月7日（日）/);assert.match(b.html(),/日本時間/);assert.match(b.html(),/<strong>98<\/strong>/);
+ assert.ok(b.html().indexOf('id="trip-countdown"')<b.html().indexOf('class="hero"'));
+ for(const now of ['2027-03-07T00:00:00+09:00','2027-03-08T12:00:00+09:00']){
+  const done=boot({now});assert.match(done.html(),/研修スタート！/);assert.doesNotMatch(done.html(),/class="countdown-number"|NaN|あと-\d/);
+ }
+});
+test('ページを開いたまま日本時間の午前0時を迎えると日数を更新する',()=>{
+ const b=boot({now:'2026-11-29T14:59:59Z'}),timer=[...b.timeouts.values()].find(t=>t.ms===1100);assert.ok(timer);
+ b.setNow('2026-11-29T15:00:00.100Z');timer.fn();assert.match(b.elements.get('trip-countdown').innerHTML,/<strong>97<\/strong>/);
+ const departure=boot({now:'2027-03-06T14:59:59Z'}),last=[...departure.timeouts.values()].find(t=>t.ms===1100);departure.setNow('2027-03-06T15:00:00.100Z');last.fn();assert.match(departure.elements.get('trip-countdown').innerHTML,/研修スタート！/);assert.equal(departure.timeouts.size,0);
+});
+test('別タブ・ページの復帰時にも日付を更新し、学習画面では時計を止める',()=>{
+ const b=boot({now:'2026-11-29T14:59:59Z'});b.ctx.document.hidden=true;b.events.visibilitychange();assert.equal(b.timeouts.size,0);
+ b.setNow('2026-11-29T15:10:00Z');b.ctx.document.hidden=false;b.events.visibilitychange();assert.match(b.elements.get('trip-countdown').innerHTML,/<strong>97<\/strong>/);
+ b.events.pagehide();assert.equal(b.timeouts.size,0);b.setNow('2026-11-30T15:10:00Z');b.events.pageshow();assert.match(b.elements.get('trip-countdown').innerHTML,/<strong>96<\/strong>/);
+ b.click('tab',{value:'speak'});assert.equal(b.timeouts.size,0);b.click('tab',{value:'home'});assert.match(b.html(),/<strong>96<\/strong>/);assert.equal(b.timeouts.size,1);
+});
+test('保存エラーでも削除済みバックアップへ案内せず、練習を続けられる',()=>{
+ const b=boot({storageFails:true});b.click('tab',{value:'learn'});b.click('situation-select',{value:'カフェ'});b.click('done');
+ assert.match(b.elements.get('toast').textContent,/サイトデータの保存設定/);assert.doesNotMatch(b.html()+b.elements.get('toast').textContent,/バックアップ|復元|JSONで保存/);
 });
