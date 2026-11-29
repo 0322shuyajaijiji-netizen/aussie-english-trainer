@@ -119,7 +119,7 @@ function listProgress(list){
  return `<div class="lesson-progress"><div class="row spread"><span>学習済み</span><span>${n} / ${list.length}</span></div>${learningMeter(n,list.length,'このリストの学習済み')}</div>`;
 }
 function countdownContent(countdown){
- return `<div class="countdown-heading"><span class="eyebrow">YOUR NEXT ADVENTURE</span><h2 id="countdown-title">${countdown.started?'オーストラリア研修':'研修スタートまで'}</h2><time datetime="${countdown.date}">2027年3月7日（日）</time><span class="countdown-zone">日本時間</span></div>${countdown.started?'<div class="countdown-launch"><strong>研修スタート！</strong><span>Have a great adventure!</span></div>':`<div class="countdown-number"><span>あと</span><strong>${countdown.days}</strong><span>日</span></div>`}`;
+ return `<div class="countdown-heading"><h2 id="countdown-title">${countdown.started?'オーストラリア研修':'研修スタートまで'}</h2><time datetime="${countdown.date}">2027年3月7日（日）</time><span class="countdown-zone">日本時間</span></div>${countdown.started?'<div class="countdown-launch"><strong>研修スタート！</strong></div>':`<div class="countdown-number"><span>あと</span><strong>${countdown.days}</strong><span>日</span></div>`}`;
 }
 function countdownView(){return `<section id="trip-countdown" class="trip-countdown" aria-labelledby="countdown-title" aria-live="polite" aria-atomic="true">${countdownContent(C.trainingCountdown())}</section>`;}
 function refreshCountdown(){if(tab==='home'&&$('trip-countdown'))$('trip-countdown').innerHTML=countdownContent(C.trainingCountdown());}
