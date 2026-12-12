@@ -23,3 +23,5 @@
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 @media(max-width:500px){.free-badge{display:none}}
+
+.scene-intro+.actions{margin:0 0 22px}
