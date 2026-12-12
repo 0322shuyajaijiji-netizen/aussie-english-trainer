@@ -6,13 +6,13 @@ const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g
 const ids=new Set(DATA.map(p=>String(p.id)));
 let storageIssue='', state;
 try {state=C.cleanState(JSON.parse(localStorage.getItem(KEY)||'{}'),DATA);} catch(e) {state=C.cleanState({},DATA);storageIssue='保存済みデータを読み込めません。この画面では一時的に学習できます。サイトデータの保存設定を確認してください。';}
-let tab='home', selected=DATA[0]?.id, search='', category='すべて', onlyStar=false, showEn=true, showJa=true;
-const stages={learn:'situations',speak:'situations',quiz:'situations',role:'situations'};
-let speakCategory='すべて',quizCategory='すべて';
+let tab='home', selected=DATA[0]?.id, category='すべて', onlyStar=false, onlyNew=false, showEn=true, showJa=true;
+const stages={learn:'situations',quiz:'situations',role:'situations'};
+let quizCategory='すべて';
 let quizId=null, quizRevealed=false, quizGraded=false, quizText='', quizFeedback='', quizSource='';
 let roleMode='textbook', roleCategory='すべて', roleId=1, myRole='B', roleTurn=0, roleLog=[], roleStarted=false, roleCounted=false;
 let branchId='cafe', branchNode='order', branchLog=[], branchHeard=false, branchCounted=false;
-let speechPhase='idle';
+let speechPhase='idle',speechMessage='',speechText='',lastPractice=null,swipeStart=null,phraseIndexOpen=null;
 let conversationState={phase:'idle',running:false,message:''},conversationLast=null;
 const speech=window.AussieSpeech.create({onState:updateSpeechState});
 let activityStarted=false, toastTimer, countdownTimer;
@@ -82,10 +82,10 @@ function startConversation(){
  feedback.prime();conversation.start();
 }
 
-const practiceWins={speak:0,quiz:0,role:0};
+const practiceWins={learn:0,quiz:0,role:0};
 function showResult(correct,onDone){
  let label='';
- const mode=tab==='daily'?'speak':tab;
+ const mode=tab==='daily'?'learn':tab;
  if(correct&&mode in practiceWins){
   const n=++practiceWins[mode];
   const stages={1:'はじめの一歩！',3:'いいペース！',5:'その調子！',10:'すばらしい集中力！'};
@@ -95,7 +95,7 @@ function showResult(correct,onDone){
  feedback.present(correct,onDone,label?{label,kind:'milestone'}:{});
 }
 
-const navItems=[['home','⌂','ホーム'],['learn','▤','フレーズ'],['speak','♬','発音練習'],['quiz','✓','暗記チェック'],['role','☏','会話練習']];
+const navItems=[['home','⌂','ホーム'],['learn','▤','フレーズ'],['quiz','✓','暗記チェック'],['role','☏','会話練習']];
 function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 function toast(message){$('toast').textContent=message;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),4500);}
 function save(){try {localStorage.setItem(KEY,JSON.stringify(state));storageIssue='';}catch {storageIssue='このブラウザでは記録を保存できません。この画面では一時的に学習できます。サイトデータの保存設定を確認してください。';toast(storageIssue);}}
@@ -104,7 +104,7 @@ function stats(){const q=Object.values(state.quiz), total=q.reduce((n,x)=>n+x.to
 function current(){return DATA.find(p=>p.id===selected)||DATA[0];}
 function options(values,value){return values.map(v=>`<option value="${esc(v)}" ${v===value?'selected':''}>${esc(v)}</option>`).join('');}
 function categories(){return ['すべて',...new Set(DATA.map(p=>p.category))];}
-function filtered(){const term=search.normalize('NFKC').toLowerCase().replace(/[’‘]/g,"'");return DATA.filter(p=>(category==='すべて'||p.category===category)&&(!onlyStar||state.star[p.id])&&(!term||[p.en,p.ja,p.category,String(p.id)].some(s=>s.normalize('NFKC').toLowerCase().replace(/[’‘]/g,"'").includes(term))));}
+function filtered(){return DATA.filter(p=>(category==='すべて'||p.category===category)&&(!onlyStar||state.star[p.id])&&(!onlyNew||p.source==='日常の実用表現追加教材'));}
 function pageHead(kicker,title,desc,right=''){return `<div class="page-head"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1></div>${right}</div>`;}
 function button(action,label,cls='',attrs=''){return `<button type="button" data-action="${action}" class="${cls}" ${attrs}>${label}</button>`;}
 function status(message){if($('status'))$('status').textContent=message;else toast(message);}
@@ -130,21 +130,31 @@ function scheduleCountdown(){
  countdownTimer=setTimeout(()=>{refreshCountdown();scheduleCountdown();},nextMidnight+100);
 }
 function statsHtml(){const s=stats();return `<div class="stats"><div class="stat"><span class="stat-label">学習済み</span><strong>${s.done}<small> / ${DATA.length}</small></strong>${learningMeter(s.done,DATA.length,'全フレーズの学習済み')}</div><div class="stat"><span class="stat-label">チェック正答率</span><strong>${s.rate===null?'—':s.rate}<small>${s.rate===null?' 未挑戦':' %'}</small></strong></div><div class="stat"><span class="stat-label">苦手フレーズ</span><strong>${s.star}<small> フレーズ</small></strong></div><div class="stat"><span class="stat-label">学習回数</span><strong>${s.activities}<small> 回</small></strong></div></div>`;}
-function go(t){if(t==='progress')t='home';if(t!=='daily'&&!navItems.some(x=>x[0]===t))t='home';const previous=tab;cleanupMedia();tab=t;if(t in stages&&previous!==t)stages[t]='situations';if(t==='learn'&&previous!=='learn'){search='';onlyStar=false;}if(t==='role')resetRole();render();if(location.hash!==`#${t}`)history.replaceState(null,'',`#${t}`);$('main').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
+function go(t){
+ if(t==='progress')t='home';if(t==='speak')t='learn';
+ if(t!=='daily'&&!navItems.some(x=>x[0]===t))t='home';
+ const previous=tab;cleanupMedia();tab=t;
+ if(t in stages&&previous!==t)stages[t]='situations';
+ if(t==='learn'&&previous!=='learn'){onlyStar=false;onlyNew=false;}
+ if(t==='role')resetRole();render();
+ if(location.hash!==`#${t}`)history.replaceState(null,'',`#${t}`);
+ $('main').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});
+}
 function scenePool(value){return DATA.filter(p=>value==='すべて'||p.category===value);}
 function situationBack(){return `<div class="situation-back">${button('situations-back','← シチュエーションを選び直す')}</div>`;}
 function availableBranches(){const mapping={'カフェ':['cafe'],'空港・機内':['airport'],'あいさつ':['school'],'観光':['daily'],'ホームステイ':['homestay'],'学校・授業での交流':['school-exchange'],'科学研修・施設見学':['science-tour'],'バス・電車での移動':['public-transport'],'体調・困ったとき':['ask-for-help'],'ポスターセッション':['poster-session']};return window.BRANCHES.filter(b=>roleCategory==='すべて'||(mapping[roleCategory]||[]).includes(b.id));}
 
 function render(){
- $('nav').innerHTML=navItems.map(([id,glyph,label])=>`<button type="button" data-action="tab" data-value="${id}" class="${(tab===id||(tab==='daily'&&id==='speak'))?'active':''}" ${(tab===id||(tab==='daily'&&id==='speak'))?'aria-current="page"':''}><span class="nav-icon" aria-hidden="true">${icon(id)}</span><span>${label}</span>${id==='learn'?`<span class="nav-count">${DATA.length}</span>`:''}</button>`).join('');
- $('app').setAttribute('data-mode',tab==='daily'?'speak':tab);
- const views={daily:dailyView,home:homeView,learn:learnView,speak:speakView,quiz:quizView,role:roleView,progress:progressView};
+ $('nav').innerHTML=navItems.map(([id,glyph,label])=>`<button type="button" data-action="tab" data-value="${id}" class="${(tab===id||(tab==='daily'&&id==='learn'))?'active':''}" ${(tab===id||(tab==='daily'&&id==='learn'))?'aria-current="page"':''}><span class="nav-icon" aria-hidden="true">${icon(id)}</span><span>${label}</span>${id==='learn'?`<span class="nav-count">${DATA.length}</span>`:''}</button>`).join('');
+ $('app').setAttribute('data-mode',tab==='daily'?'learn':tab);
+ const views={daily:dailyView,home:homeView,learn:learnView,quiz:quizView,role:roleView,progress:progressView};
  $('app').innerHTML=(storageIssue?`<div class="notice" role="alert">${esc(storageIssue)}</div>`:'')+views[tab]();
- if(tab==='speak'||tab==='daily')updateVoiceInfo();
+ if(tab==='learn'||tab==='daily')updateVoiceInfo();
+ if(tab!=='role'&&speechMessage)updateSpeechState({phase:speechPhase,message:speechMessage,text:speechText});
  scheduleCountdown();
 }
 
-function homeView(){const s=stats();return `<div class="home-top"><span class="eyebrow">YOUR AUSTRALIAN ADVENTURE</span><span class="pill">🇦🇺 ${DATA.length} PHRASES</span></div>${countdownView()}<section class="hero"><div class="hero-copy"><span class="hero-label">READY FOR TAKE-OFF</span><h1>G’day,<br><em>Australia.</em></h1><p>聞く。話す。旅に出る。</p><span class="hero-menu-hint">メニューから学習を選ぼう</span></div><div class="hero-art"><img src="assets/australia.svg" width="560" height="400" alt="オーストラリアの地図、シドニーのオペラハウスと海"></div><span class="hero-coordinate" aria-hidden="true">33°51′S 151°12′E · SYDNEY</span></section>${dailyHome()}<div class="section-title"><h2>マイトリップ</h2><span>${learningPercent(s.done,DATA.length)}% READY</span></div>${statsHtml()}<div class="journey-line"><div class="badge-row">${achievements(s)}</div></div>${progressView()}`;}
+function homeView(){const s=stats();return `<div class="home-top"><span class="eyebrow">YOUR AUSTRALIAN ADVENTURE</span><span class="pill">🇦🇺 ${DATA.length} PHRASES</span></div>${countdownView()}<section class="hero"><div class="hero-copy"><span class="hero-label">YOUR ENGLISH, YOUR ADVENTURE</span><h1>ひとことから、<br><em>世界へ。</em></h1><p>G’day, Australia. 今日も声に出そう。</p></div><div class="hero-art"><img src="assets/australia.svg" width="560" height="400" alt="オーストラリアの地図、シドニーのオペラハウスと海"></div><span class="hero-coordinate" aria-hidden="true">33°51′S 151°12′E · SYDNEY</span></section>${dailyHome()}<div class="section-title"><h2>マイトリップ</h2><span>${learningPercent(s.done,DATA.length)}% READY</span></div>${statsHtml()}<div class="journey-line"><div class="badge-row">${achievements(s)}</div></div><details class="home-records"><summary>学習の記録を見る</summary>${progressView()}</details>`;}
 function dailyHome(){
  const plan=C.dailyPlan(DATA,state,today()),n=plan.completed.length,complete=n===plan.ids.length;
  return `<section class="daily-home"><div class="daily-home-copy"><span class="eyebrow">DAILY FIVE</span><h2>今日の5分コース</h2><p>苦手・未学習から、今日の5フレーズ。</p><span class="daily-count">${n} / ${plan.ids.length} 完了 · 時間は目安</span></div><div class="daily-home-action">${button('daily-start',complete?'今日の成果を見る':n?'つづきから':'5フレーズに挑戦','primary')}${sceneArt(4)}</div></section>`;
@@ -182,27 +192,36 @@ function posterHelp(p){
 function dialogueJa(text){return window.DIALOGUE_JA?.[text]||'';}
 function translatedLine(text){return `<small class="dialogue-ja" lang="ja">${esc(dialogueJa(text))}</small>`;}
 function achievements(s){return [[s.done>=1,'✦ はじめの一歩'],[s.done>=5,'✦ 5フレーズ達成'],[s.done>=30,'✦ 旅じたく名人'],[s.total>=10,'✦ 10問チャレンジ']].map(([earned,label])=>`<span class="achievement ${earned?'earned':''}">${label}${earned?' ✓':''}</span>`).join('');}
-function learnView(){if(stages.learn==='situations')return situationView();const list=filtered();if(list.length&&!list.some(p=>p.id===selected))selected=list[0].id;const p=current(),at=list.findIndex(x=>x.id===p.id);return pageHead('PHRASE LIBRARY','フレーズ学習','ひとことから会話例まで。使う場面をイメージしよう。')+`<div class="situation-back">${button('situations-back','← シチュエーションを選び直す')}</div><div class="toolbar"><label class="check"><input id="only-star" type="checkbox" ${onlyStar?'checked':''}>苦手だけ表示</label></div><div id="learn-content">${learnContent(list,p,at)}</div>`;}
+function learnView(){
+ if(stages.learn==='situations')return situationView();
+ const list=filtered();if(list.length&&!list.some(p=>p.id===selected))selected=list[0].id;
+ const p=current(),at=list.findIndex(x=>x.id===p.id),title=onlyNew?'新着40フレーズ':category==='すべて'?'すべてのフレーズ':category;
+ return pageHead('LISTEN · SPEAK · REMEMBER',esc(title),'')+`<div class="lesson-toolbar">${button('situations-back','場面を選び直す','text-button')}<label class="check"><input id="only-star" type="checkbox" ${onlyStar?'checked':''}>苦手だけ</label></div><div id="learn-content">${learnContent(list,p,at)}</div>`;
+}
 function situationView(){
  const scenes=[['あいさつ','MEET & GREET','role'],['リアクション・フィラー','REACT & CONNECT','role'],['聞き返す・断る・感謝する','ASK & THANK','quiz'],['カフェ','AT THE CAFÉ','play'],['空港・機内','AT THE AIRPORT','arrow'],['観光','EXPLORE AUSTRALIA','home'],['オーストラリアスラング','SPEAK LIKE A LOCAL','speak'],['ホームステイ','AT HOME','home'],['学校・授業での交流','SCHOOL EXCHANGE','role'],['科学研修・施設見学','SCIENCE & DISCOVERY','quiz'],['バス・電車での移動','GETTING AROUND','arrow'],['体調・困ったとき','ASK FOR HELP','role'],['ポスターセッション','POSTER SESSION','quiz']];
- return pageHead(({learn:'01',speak:'02',quiz:'03',role:'04'}[tab]||'01')+' / SITUATIONS','どこで話す？','')+`<p class="scene-intro">${{learn:'フレーズ学習',speak:'発音練習',quiz:'暗記チェック',role:'会話練習'}[tab]}のシチュエーションを選ぼう</p><div class="situation-grid">${scenes.map(([name,tag,glyph],i)=>{const list=DATA.filter(p=>p.category===name),done=list.filter(p=>state.done[p.id]).length;return `<button type="button" class="situation-card scene-${i}" data-action="situation-select" data-value="${esc(name)}">${sceneArt(i)}<span class="eyebrow">${tag}</span><strong>${esc(name)}</strong><span class="scene-count">${list.length} フレーズ <span>${done} / ${list.length} 学習済み</span></span>${learningMeter(done,list.length,name+'の学習済み')}<span class="scene-arrow">↗</span></button>`;}).join('')}</div><div class="actions">${button('situation-select','すべてのフレーズ','','data-value="すべて"')}${tab==='learn'?button('review-star','★ 苦手を復習'):''}</div>`;
+ return pageHead(({learn:'PHRASES',quiz:'RECALL',role:'CONVERSATION'}[tab]||'PHRASES')+' / SITUATIONS',({learn:'使う場面から、はじめよう。',quiz:'どこまで言えるかな？',role:'会話の舞台を選ぼう。'}[tab]),'')+`<p class="scene-intro">${{learn:'フレーズと発音',quiz:'暗記チェック',role:'会話練習'}[tab]}のシチュエーションを選ぼう</p><div class="situation-grid">${scenes.map(([name,tag,glyph],i)=>{const list=DATA.filter(p=>p.category===name),done=list.filter(p=>state.done[p.id]).length;return `<button type="button" class="situation-card scene-${i}" data-action="situation-select" data-value="${esc(name)}">${sceneArt(i)}<span class="eyebrow">${tag}</span><strong>${esc(name)}</strong><span class="scene-count">${list.length} フレーズ <span>${done} / ${list.length} 学習済み</span></span>${learningMeter(done,list.length,name+'の学習済み')}<span class="scene-arrow">↗</span></button>`;}).join('')}</div><div class="actions">${button('situation-select','すべてのフレーズ','','data-value="すべて"')}${tab==='learn'?button('review-star','★ 苦手を復習')+button('review-new','NEW 40フレーズ','soft'):''}</div>`;
 }
 
-function learnContent(list,p,at){if(!list.length)return `<div class="panel empty">見つかりませんでした。<div class="actions" style="justify-content:center">${button('clear-filter','絞り込みを解除')}</div></div>`;return `<section class="panel phrase-card"><div class="row spread"><div class="row"><span class="tag">${esc(p.category)}</span><span class="small muted">No. ${p.id.toString().padStart(3,'0')}</span></div><span class="small muted">${at+1} / ${list.length}</span></div><div class="row" style="margin-top:18px">${button('toggle-en',showEn?'EN 表示中':'EN 非表示','','aria-pressed="'+!showEn+'"')}${button('toggle-ja',showJa?'JP 表示中':'JP 非表示','','aria-pressed="'+!showJa+'"')}</div><p class="phrase" lang="en">${showEn?esc(p.en):'••• 英文を非表示 •••'}</p><p class="translation">${showJa?esc(p.ja):'日本語訳を非表示'}</p>${posterHelp(p)}<div class="actions">${button('speak-phrase',icon('play')+' お手本','primary')}${button('star',state.star[p.id]?'★ 苦手':'☆ 苦手','','aria-pressed="'+!!state.star[p.id]+'"')}${button('done',state.done[p.id]?'✓ 学習済み':'覚えた！','soft','aria-pressed="'+!!state.done[p.id]+'"')}</div><div class="row phrase-nav spread">${button('prev','← 前へ')}<span class="small muted">${state.attempts[p.id]||0} 回学習</span>${button('next','次へ →')}</div>${listProgress(list)}<details><summary>会話例</summary><div class="dialogue">${p.dialogue.map((d,i)=>`<div class="bubble"><span class="role">${esc(d.role)}</span>${button('dialogue-audio','♬','icon',`data-index="${i}" aria-label="${esc(d.role)}のセリフを再生"`)}<span lang="en">${showEn?esc(d.text):'英文を非表示'}</span>${showJa?translatedLine(d.text):''}</div>`).join('')}</div></details></section><div class="section-title"><h2>フレーズ一覧</h2><span>${list.length} フレーズ</span></div><div class="list" aria-label="フレーズ一覧">${list.map(x=>phraseItem(x)).join('')}</div>`;}
+function learnContent(list,p,at){
+ if(!list.length)return `<div class="panel empty"><h2>苦手フレーズはまだありません</h2><p>気になるフレーズを★で登録しよう。</p>${button('clear-filter','すべて見る','primary')}</div>`;
+ const indexOpen=phraseIndexOpen??(window.matchMedia?window.matchMedia('(min-width:1151px)').matches:false);
+ return `<div class="learning-workspace"><section class="panel phrase-card study-card"><div class="row spread"><div class="row"><span class="tag">${esc(p.category)}</span><span class="small muted">No. ${String(p.id).padStart(3,'0')}</span>${p.source==='日常の実用表現追加教材'?'<span class="new-label">NEW</span>':''}</div><span class="small muted">${at+1} / ${list.length}</span></div><div class="display-switch">${button('toggle-en','英文','','aria-pressed="'+showEn+'"')}${button('toggle-ja','日本語','','aria-pressed="'+showJa+'"')}</div><div id="study-phrase" class="phrase-face" data-swipe-card data-phrase-id="${p.id}" tabindex="0" role="group" aria-label="学習フレーズ。左右のスワイプか矢印キーで切り替え"><p class="phrase" lang="en">${showEn?esc(p.en):'••• 英文を非表示 •••'}</p><p class="translation">${showJa?esc(p.ja):'日本語訳を非表示'}</p></div><div class="study-actions">${button('speak-phrase',icon('play')+' お手本を聞く','audio-button')}${speechControls('recognize','話してチェック')}</div><div id="status" class="status" role="status">${lastPractice?.id===p.id?diffHtml(p.en,lastPractice.text):''}</div><div class="study-marks">${button('star',state.star[p.id]?'★ 苦手':'☆ 苦手',state.star[p.id]?'marked':'','aria-pressed="'+!!state.star[p.id]+'"')}${button('done',state.done[p.id]?'✓ 学習済み':'覚えた！',state.done[p.id]?'marked':'soft','aria-pressed="'+!!state.done[p.id]+'"')}</div><div class="phrase-nav">${button('prev','前へ')}<span class="small muted">スワイプで切り替え</span>${button('next','次へ')}</div>${listProgress(list)}<div class="card-dialogue"><div class="section-title"><h2>会話で使ってみよう</h2></div><div class="dialogue">${p.dialogue.map((d,i)=>`<div class="bubble ${d.role==='B'?'mine':'partner'}"><span class="role">${esc(d.role)}</span>${button('dialogue-audio',icon('play'),'icon',`data-index="${i}" aria-label="${esc(d.role)}のセリフを再生"`)}<span lang="en">${showEn?esc(d.text):'英文を非表示'}</span>${showJa?translatedLine(d.text):''}</div>`).join('')}</div></div>${posterHelp(p)}<details class="manual-check"><summary>手入力で英文を照合</summary><label class="field">英文<textarea id="speech-input" lang="en" placeholder="英文を入力" maxlength="3000"></textarea></label>${button('compare','照合する')}</details>${voiceHelp()}</section><details id="phrase-index" class="phrase-index" ${indexOpen?'open':''}><summary>フレーズ一覧 <span>${list.length} フレーズ</span></summary><div class="list" aria-label="フレーズ一覧">${list.map(x=>phraseItem(x)).join('')}</div></details></div>`;
+}
 function phraseItem(p){return `<button type="button" class="list-item ${p.id===selected?'selected':''}" data-action="select" data-id="${p.id}" ${p.id===selected?'aria-current="true"':''}><span class="number">${String(p.id).padStart(3,'0')}</span><span class="copy"><strong lang="en">${showEn?esc(p.en):'英文を非表示'}</strong><small>${showJa?esc(p.ja):'日本語訳を非表示'}</small></span><span aria-label="${state.star[p.id]?'苦手':''}">${state.star[p.id]?'★':''}</span><span aria-label="${state.done[p.id]?'学習済み':''}">${state.done[p.id]?'✓':'→'}</span></button>`;}
-function move(n){cleanupMedia();const list=tab==='learn'?filtered():tab==='speak'?scenePool(speakCategory):DATA;if(!list.length)return;selected=list[(list.findIndex(p=>p.id===selected)+n+list.length)%list.length].id;render();}
+function move(n,focusCard=false){cleanupMedia();const list=tab==='learn'?filtered():DATA;if(!list.length)return;selected=list[(list.findIndex(p=>p.id===selected)+n+list.length)%list.length].id;render();if(focusCard)$('study-phrase')?.focus({preventScroll:true});}
 function toggleDone(){const p=current();state.done[p.id]=!state.done[p.id];if(state.done[p.id]){activity(p.id);if(!storageIssue)toast('いい調子！ 学習済みにしました。');}else save();render();}
-function toggleStar(){state.star[selected]=!state.star[selected];save();render();}
+function toggleStar(){if(tab==='learn'&&onlyStar&&state.star[selected])cleanupMedia();state.star[selected]=!state.star[selected];save();render();}
 function speak(text,rate=.9,onEnd=null,onError=null){if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){const message='このブラウザではお手本音声を再生できません。';toast(message);onError?.(message);return false;}stopRecognition();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-AU';u.rate=rate;const voices=speechSynthesis.getVoices(),voice=voices.find(v=>v.lang.toLowerCase().replace('_','-')==='en-au')||voices.find(v=>/^en[-_]/i.test(v.lang));if(voice)u.voice=voice;u.onend=()=>onEnd?.();u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error)){const message='音声を再生できませんでした。端末の音声設定を確認してください。';toast(message);onError?.(message);}};speechSynthesis.speak(u);return true;}
 function updateVoiceInfo(){if(!$('voice-info'))return;const vs=window.speechSynthesis?.getVoices()||[],v=vs.find(v=>/^en[-_]au$/i.test(v.lang))||vs.find(v=>/^en[-_]/i.test(v.lang));$('voice-info').textContent=v?`お手本：${v.name} (${v.lang})${/^en[-_]au$/i.test(v.lang)?'':' · オーストラリア英語がないため代替の英語音声'}`:'お手本：端末の利用可能な英語音声を使用します。音声がない場合はOSに英語音声を追加してください。';}
-function speakView(){if(stages.speak==='situations')return situationView();const p=current(),pool=scenePool(speakCategory);return pageHead('02 / SPEAK','発音練習','')+situationBack()+`<section class="panel phrase-card"><div class="row spread"><span class="tag">${esc(p.category)} · ${pool.findIndex(x=>x.id===p.id)+1} / ${pool.length}</span><div class="row">${button('prev','←','icon','aria-label="前のフレーズ"')}${button('next','→','icon','aria-label="次のフレーズ"')}</div></div><p class="phrase" lang="en">${esc(p.en)}</p><p class="translation">${esc(p.ja)}</p>${posterHelp(p)}<div class="actions">${button('speak-phrase',icon('play')+' お手本')}</div><div class="practice-input">${speechControls('recognize')}</div><div id="status" class="status" role="status"></div><details><summary>手入力で確認</summary><label class="field">英文<textarea id="speech-input" lang="en" placeholder="英文を入力" maxlength="3000"></textarea></label><div class="actions">${button('compare','照合する')}</div></details>${voiceHelp()}</section>`;}
+
 function diffHtml(text,actual){const result=C.spokenCheck(text,actual,'en');const chips=(items,kind)=>items.map(w=>`<span class="word ${w.match?'match':kind}" aria-label="${w.match?'一致':'相違'}: ${esc(w.text)}">${w.match?'✓':'△'} ${esc(w.text)}</span>`).join(' ');return `<div class="row spread"><strong>単語一致度</strong><span class="score">${result.score}%</span></div><p class="small muted">発音の点数ではありません。</p><div class="small muted">お手本</div><div lang="en">${chips(result.expected,'miss')}</div><div class="small muted" style="margin-top:12px">認識・入力結果</div><div lang="en">${chips(result.actual,'extra')||'—'}</div><details><summary>色・照合について</summary><p class="legend">短縮形・数字・選択表現を正規化して表示。<br>✓ 一致 ／ △ オレンジ：欠落 ／ △ 赤：異なる単語<br>語順も比較します。言い換えや認識ミスで低くなる場合があります。</p></details>`;}
 function voiceHelp(){return `<p class="voice-disclosure">音声認識はブラウザ提供元へ送信される場合があります。</p><details><summary>音声入力で困ったら</summary><p class="small muted">Chrome・Edge・Safariでこのサイトを直接開き、サイト設定でマイクを許可してください。「話してください」の表示後に話すと、話し終わりを検出して自動で照合します。アプリ内ブラウザや学校のネットワークでは利用できない場合があります。</p><p class="small muted">○／× は認識結果とお手本の一致を示します。発音の点数ではありません。</p><p class="tip" id="voice-info"></p></details>`;}
 function speechControls(action,label='話してチェック'){
  return `<div class="speech-controls" data-state="idle"><button type="button" data-action="${action}" id="recognize-start" class="primary mic-button" ${speech.supported()?'':'disabled'}>${icon('speak')} ${label}</button><p id="speech-state" class="speech-state" role="status">${speech.supported()?'マイクを押してスタート':'音声認識に非対応。Chrome・Edge・Safariで直接開いてください。'}</p><p id="speech-transcript" class="speech-transcript" aria-live="polite"></p></div>`;
 }
 function updateSpeechState({phase,message,text=''}){
- speechPhase=phase;
+ speechPhase=phase;speechMessage=message;speechText=text;
  const busy=['starting','listening','stopping'].includes(phase);
  if($('recognize-start')){$('recognize-start').disabled=busy||!speech.supported();$('recognize-start').setAttribute('aria-busy',String(busy));}
  if($('speech-state')){$('speech-state').textContent=message;$('speech-state').setAttribute('data-phase',phase);}
@@ -212,7 +231,13 @@ function recognize(callback,lang='en-AU',expected=''){
  feedback.cancel();feedback.prime();window.speechSynthesis?.cancel();
  return speech.start({lang,expected,onResult:callback});
 }
-function compareSpeech(text,fromSpeech=false){if(!text.trim()){status('声が認識されませんでした。もう一度試そう。');return;}$('status').innerHTML=diffHtml(current().en,text);activity(current().id);if(fromSpeech){const correct=C.spokenCheck(current().en,text,'en').score>=GOOD_THRESHOLD;showResult(correct,correct?()=>move(1):null);}}
+function compareSpeech(text,fromSpeech=false){
+ if(!text.trim()){status('声が認識されませんでした。もう一度試そう。');return;}
+ const p=current(),correct=C.spokenCheck(p.en,text,'en').score>=GOOD_THRESHOLD;
+ lastPractice={id:p.id,text};$('status').innerHTML=diffHtml(p.en,text);
+ if(fromSpeech&&correct)state.done[p.id]=true;activity(p.id);
+ if(fromSpeech)showResult(correct,correct?()=>move(1):null);
+}
 function newQuiz(exclude=null){const ordered=C.reviewOrder(scenePool(quizCategory),state,'en');quizId=(ordered.find(p=>p.id!==exclude)||ordered[0]).id;quizRevealed=false;quizGraded=false;quizText='';quizFeedback='';quizSource='';}
 function quizView(){if(stages.quiz==='situations')return situationView();if(!quizId)newQuiz();const p=DATA.find(p=>p.id===quizId),q=state.quiz[`${p.id}:en`];return pageHead('03 / RECALL','暗記チェック','')+situationBack()+`<section class="panel phrase-card quiz-card"><div class="row spread"><span class="tag">${esc(p.category)} · No. ${p.id}</span><span class="small muted">${q?.lastWrong?'↻ 前回の復習':state.star[p.id]?'★ 苦手':''}</span></div><h2 class="quiz-prompt">英語で言ってみよう</h2><p class="phrase">${esc(p.ja)}</p>${!quizGraded?speechControls('quiz-recognize',quizText?'もう一度話す':'話して答える'):''}<div id="status" class="status" role="status">${quizText?`<span class="small muted">認識結果</span><p lang="en">${esc(quizText)}</p>${quizSource==='speech'?`単語一致度 ${C.spokenCheck(p.en,quizText,'en').score}%`:''}`:''}</div>${!quizRevealed?`<div class="actions">${button('quiz-reveal','解答を見る')}</div>`:`<div class="quiz-result"><span class="small muted">解答例</span><p class="phrase" lang="en">${esc(p.en)}</p>${button('quiz-audio',icon('play')+' お手本')}${quizText?`<details><summary>単語の照合結果</summary>${diffHtml(p.en,quizText)}</details>`:''}${quizGraded?`<p class="tip" role="status">${esc(quizFeedback)}</p><div class="actions">${button('quiz-next','次へ '+icon('arrow'),'primary')}</div>`:`<p class="tip">${quizText?'認識ミスや言い換えは、自分でも確認できます。':'声に出せたか、確認しよう。'}</p><div class="result-actions">${button('quiz-correct','✓ 言えた','primary')}${button('quiz-wrong','↻ 復習する')}</div>`}</div>`}<p class="quiz-disclaimer">○／× は英文一致の目安。発音の採点ではありません。</p></section>${voiceHelp()}`;}
 function checkQuizSpeech(text){
@@ -224,7 +249,10 @@ function checkQuizSpeech(text){
 function gradeQuiz(correct,source='self'){if(quizGraded||!quizRevealed)return;const key=`${quizId}:en`,q=state.quiz[key]||{total:0,correct:0,misses:0};q.total++;q.correct+=correct?1:0;q.misses+=correct?0:1;q.lastWrong=!correct;q.last=new Date().toISOString();state.quiz[key]=q;if(!correct)state.star[quizId]=true;activity(quizId);quizGraded=true;quizFeedback=correct?(source==='speech'?'認識結果が一致。クリア！':'自己確認でクリア！'):'復習リストに追加しました。';render();if(correct&&source==='speech')showResult(true,()=>{const old=quizId;newQuiz(old);render();});else if(correct)toast('自己確認クリア！ その調子！');}
 function resetRole(){conversationState={phase:'idle',running:false,message:''};conversationLast=null;roleTurn=0;roleLog=[];roleStarted=false;roleCounted=false;}
 function rolePhrase(){return DATA.find(p=>p.id===roleId)||DATA[0];}
-function roleView(){if(stages.role==='situations')return situationView();return pageHead('04 / CONVERSATION','会話練習','')+situationBack()+`<div class="tab-switch">${button('role-textbook','教材の会話',roleMode==='textbook'?'primary':'','aria-pressed="'+(roleMode==='textbook')+'"')}${availableBranches().length?button('role-branch','Extra Practice',roleMode==='branch'?'primary':'','aria-pressed="'+(roleMode==='branch')+'"'):''}</div>${roleMode==='textbook'?textbookView():branchView()}<p class="tip">教材・選択式シナリオで練習</p>`;}
+function roleView(){
+ if(stages.role==='situations')return situationView();
+ return pageHead('LISTEN & RESPOND','会話練習','')+situationBack()+`<div class="conversation-switch">${roleMode==='branch'?button('role-return','フレーズの会話に戻る'):availableBranches().length?button('role-branch','Extra Practice','soft'):''}</div>${roleMode==='textbook'?textbookView():branchView()}`;
+}
 function textbookView(){const p=rolePhrase(),roles=[...new Set(p.dialogue.map(d=>d.role))];return `<section class="panel conversation-lesson" data-phrase-id="${p.id}"><div class="conversation-target"><div class="row spread"><span class="tag">${esc(p.category)}</span><span class="small muted">No. ${p.id}</span></div><span class="target-label">練習フレーズ</span><h2 class="practice-target" lang="en">${esc(p.en)}</h2><p class="practice-meaning">${esc(p.ja)}</p>${posterHelp(p)}</div><div class="conversation-options"><label class="field">あなたの役<select id="my-role" ${conversationState.running?'disabled':''}>${options(roles,myRole)}</select></label><span class="small muted">${Math.min(roleTurn+1,p.dialogue.length)} / ${p.dialogue.length}</span>${button('role-reset','↻ 最初から')}</div>${conversationState.phase!=='complete'?conversationControls():''}<div class="dialogue full-script" aria-label="会話の全文">${p.dialogue.map((d,i)=>`<div class="bubble ${d.role===myRole?'mine':'partner'} ${i===roleTurn?'current-turn':''} ${i<roleTurn?'completed-turn':''}" ${i===roleTurn?'aria-current="step"':''}><span class="role">${d.role===myRole?'YOU':'PARTNER'} · ${esc(d.role)} ${i<roleTurn?'✓':''}${i===roleTurn?' · 今ここ':''}</span>${conversationState.running?'':button('role-line-audio',icon('play'),'icon',`data-index="${i}" aria-label="${esc(d.role)}のセリフを聞く"`)}<span lang="en">${esc(d.text)}</span>${translatedLine(d.text)}${roleLog[i]?.text&&roleLog[i].text!==d.text?`<small class="recognized-line">認識：${esc(roleLog[i].text)}</small>`:''}</div>`).join('')}</div>${conversationState.phase==='complete'?conversationControls():''}<div id="status" class="status" role="status">${conversationLast?diffHtml(conversationLast.expected,conversationLast.text):''}</div></section><p class="voice-disclosure">音声認識はブラウザ提供元へ送信される場合があります。</p>`;}
 
 function branch(){return window.BRANCHES.find(b=>b.id===branchId);}
@@ -233,15 +261,14 @@ function branchView(){const b=branch(),node=b.nodes[branchNode];return `<section
 
 function progressView(){const s=stats(),starred=DATA.filter(p=>state.star[p.id]);return `<section class="panel"><h2>学びの足あと</h2><p class="small muted">${state.sessions} 回の学習セッション · ${Object.keys(state.days).filter(k=>state.days[k]>0).length} 日学習 · 暗記チェック ${s.correct} / ${s.total} 問正解</p><details><summary>記録の見方</summary><p class="small muted">学習回数は学習操作の合計。正答率は音声照合と自己確認の結果で、発音の点数ではありません。</p></details><div class="badge-row">${achievements(s)}</div><h3 style="margin-top:26px">カテゴリー別の進み具合</h3><div class="category-grid">${categories().slice(1).map(c=>{const list=DATA.filter(p=>p.category===c),n=list.filter(p=>state.done[p.id]).length;return `<div class="category"><div class="row"><span>${esc(c)}</span><span class="muted">${n} / ${list.length}</span></div>${learningMeter(n,list.length,c+'の学習済み')}</div>`;}).join('')}</div></section><section class="panel"><div class="row spread"><h2>苦手フレーズ</h2><span class="pill">${s.star} 件</span></div><p class="small muted">★で登録・解除</p>${starred.length?`<div class="list">${starred.map(p=>phraseItem(p)).join('')}</div><div class="actions">${button('review-star','苦手だけ学習する →','primary')}</div>`:'<p class="empty">苦手フレーズはありません。</p>'}</section><details class="privacy-note"><summary>音声機能・保存について</summary><p class="small muted">学習記録はこの端末のブラウザに自動保存されます。</p><p class="small muted">お手本音声はOS・ブラウザの音声合成を利用します。en-AUを優先し、利用できない場合は別の英語音声へ切り替えます。音声認識はブラウザの対応・権限・ネットワークに依存し、サービス提供元への送信が行われる場合があります。録音・保存機能はありません。音声認識に非対応の環境では、解答の自己確認や手入力で学習できます。</p></details>`;}
 function stopRecognition(){speech.cancel();}
-function cleanupMedia(){conversation.cancel();conversationState={phase:'idle',running:false,message:''};conversationLast=null;}
+function cleanupMedia(){conversation.cancel();conversationState={phase:'idle',running:false,message:''};conversationLast=null;lastPractice=null;swipeStart=null;speechPhase='idle';speechMessage='';speechText='';}
 document.addEventListener('click',event=>{const el=event.target.closest('[data-action]');if(!el||el.disabled)return;const a=el.dataset.action;
  switch(a){
  case 'tab':go(el.dataset.value);break;
  case 'situation-select':{
   const value=el.dataset.value;if(!(tab in stages)||!categories().includes(value))break;
   cleanupMedia();stages[tab]='phrases';const first=scenePool(value)[0];
-  if(tab==='learn'){category=value;search='';onlyStar=false;selected=first.id;}
-  if(tab==='speak'){speakCategory=value;selected=first.id;}
+  if(tab==='learn'){category=value;onlyStar=false;onlyNew=false;selected=first.id;}
   if(tab==='quiz'){quizCategory=value;newQuiz();}
   if(tab==='role'){roleCategory=value;roleId=first.id;roleMode='textbook';resetRole();const choices=availableBranches();if(choices.length)branchId=choices[0].id;resetBranch();}
   render();window.scrollTo({top:0,behavior:'instant'});break;
@@ -252,21 +279,21 @@ document.addEventListener('click',event=>{const el=event.target.closest('[data-a
  case 'daily-recognize':{const p=dailyPhrase();if(p)recognize(text=>checkDaily(text,p.id),'en-AU',p.en);break;}
  case 'daily-self':{const p=dailyPhrase();cleanupMedia();if(p)finishDaily(p.id,false);break;}
  case 'situations-back':cleanupMedia();if(tab in stages)stages[tab]='situations';render();break;
- case 'select':if(ids.has(el.dataset.id)){selected=Number(el.dataset.id);if(tab==='home'){search='';category='すべて';onlyStar=false;go('learn');stages.learn='phrases';render();}else{cleanupMedia();render();}window.scrollTo({top:0,behavior:'instant'});}break;
- case 'clear-filter':search='';category='すべて';onlyStar=false;render();break;
+ case 'select':if(ids.has(el.dataset.id)){selected=Number(el.dataset.id);if(tab==='home'){category='すべて';onlyStar=false;onlyNew=false;go('learn');stages.learn='phrases';render();}else{cleanupMedia();render();}window.scrollTo({top:0,behavior:'instant'});}break;
+ case 'clear-filter':cleanupMedia();onlyStar=false;render();break;
  case 'prev':move(-1);break;case 'next':move(1);break;
  case 'toggle-en':showEn=!showEn;render();break;case 'toggle-ja':showJa=!showJa;render();break;
  case 'star':toggleStar();break;case 'done':toggleDone();break;
- case 'speak-phrase':speak(current().en);activity(current().id);break;
+ case 'speak-phrase':feedback.cancel();speak(current().en);activity(current().id);break;
  case 'dialogue-audio':speak(current().dialogue[Number(el.dataset.index)].text);activity(current().id);break;
- case 'recognize':recognize(text=>{if($('speech-input'))$('speech-input').value=text;compareSpeech(text,true);},'en-AU',current().en);break;
+ case 'recognize':{const id=selected;recognize(text=>{if(tab!=='learn'||selected!==id)return;if($('speech-input'))$('speech-input').value=text;compareSpeech(text,true);},'en-AU',current().en);break;}
  case 'compare':compareSpeech($('speech-input').value);break;
  case 'quiz-reveal':stopRecognition();quizRevealed=true;render();break;
  case 'quiz-recognize':{if(quizGraded)break;const id=quizId;recognize(text=>{if(quizId===id&&!quizGraded)checkQuizSpeech(text);},'en-AU',DATA.find(p=>p.id===id).en);break;}
  case 'quiz-correct':gradeQuiz(true);break;case 'quiz-wrong':gradeQuiz(false);break;
  case 'quiz-next':{cleanupMedia();const old=quizId;newQuiz(old);render();break;}
  case 'quiz-audio':speak(DATA.find(p=>p.id===quizId).en);break;
- case 'role-textbook':cleanupMedia();roleMode='textbook';resetRole();render();break;
+ case 'role-return':cleanupMedia();roleMode='textbook';resetRole();render();break;
  case 'role-branch':{const choices=availableBranches();if(!choices.length)break;cleanupMedia();if(!choices.some(b=>b.id===branchId))branchId=choices[0].id;roleMode='branch';resetBranch();render();break;}
  case 'role-reset':cleanupMedia();resetRole();render();break;
  case 'role-line-audio':speak(rolePhrase().dialogue[Number(el.dataset.index)]?.text||'');break;
@@ -275,7 +302,8 @@ document.addEventListener('click',event=>{const el=event.target.closest('[data-a
  case 'conversation-pause':conversation.pause();break;
  case 'conversation-restart':cleanupMedia();if(roleMode==='textbook')resetRole();else resetBranch();startConversation();break;
  case 'branch-reset':resetBranch();render();break;
- case 'review-star':go('learn');onlyStar=true;search='';category='すべて';stages.learn='phrases';render();break;
+ case 'review-star':go('learn');onlyStar=true;onlyNew=false;category='すべて';stages.learn='phrases';render();break;
+ case 'review-new':go('learn');onlyStar=false;onlyNew=true;category='すべて';selected=DATA.find(p=>p.source==='日常の実用表現追加教材')?.id||DATA[0].id;stages.learn='phrases';render();break;
  }
 });
 
@@ -283,10 +311,29 @@ document.addEventListener('change',event=>{const v=event.target.value;switch(eve
  case 'only-star':onlyStar=event.target.checked;cleanupMedia();render();break;
  case 'my-role':cleanupMedia();myRole=v;resetRole();render();break;
 }});
+// スワイプは文字部分だけで受け付けます。縦スクロールやPCの文字選択を妨げません。
+document.addEventListener('toggle',event=>{if(event.target.id==='phrase-index')phraseIndexOpen=event.target.open;},true);
+document.addEventListener('pointerdown',event=>{
+ swipeStart=null;
+ if(tab!=='learn'||stages.learn!=='phrases'||!['touch','pen'].includes(event.pointerType)||event.isPrimary===false)return;
+ const card=event.target.closest('[data-swipe-card]');if(!card)return;
+ swipeStart={x:event.clientX,y:event.clientY,id:event.pointerId,phrase:selected,time:Date.now()};
+});
+document.addEventListener('pointerup',event=>{
+ const start=swipeStart;swipeStart=null;
+ if(!start||event.pointerId!==start.id||tab!=='learn'||stages.learn!=='phrases'||selected!==start.phrase||Date.now()-start.time>1500)return;
+ const dx=event.clientX-start.x,dy=event.clientY-start.y;
+ if(Math.abs(dx)>=60&&Math.abs(dx)>Math.abs(dy)*1.6)move(dx<0?1:-1);
+});
+document.addEventListener('pointercancel',()=>{swipeStart=null;});
+document.addEventListener('keydown',event=>{
+ if(tab!=='learn'||stages.learn!=='phrases'||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!event.target.closest('[data-swipe-card]'))return;
+ if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();move(event.key==='ArrowRight'?1:-1,true);}
+});
 window.addEventListener('pagehide',()=>{cleanupMedia();clearTimeout(countdownTimer);});
 window.addEventListener('pageshow',()=>{refreshCountdown();scheduleCountdown();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(countdownTimer);if(conversation.isRunning())conversation.pause('画面を離れたため一時停止しました。再開で続けられます。');else cleanupMedia();}else{refreshCountdown();scheduleCountdown();}});
 window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
 if(window.speechSynthesis)window.speechSynthesis.addEventListener('voiceschanged',updateVoiceInfo);
-if(DATA.length>=129&&new Set(DATA.map(p=>p.id)).size===DATA.length) {const requested=location.hash.slice(1);if(requested==='progress')tab='home';else if(requested==='daily')tab='daily';else if(navItems.some(x=>x[0]===requested))tab=requested;render();}else $('app').innerHTML='<div class="notice" role="alert">教材を読み込めません。index.htmlとphrases.jsなどのファイルを同じフォルダに配置してください。</div>';
+if(DATA.length>=129&&new Set(DATA.map(p=>p.id)).size===DATA.length) {const requested=location.hash.slice(1);if(requested==='progress')tab='home';else if(requested==='speak'){tab='learn';history.replaceState(null,'','#learn');}else if(requested==='daily')tab='daily';else if(navItems.some(x=>x[0]===requested))tab=requested;render();}else $('app').innerHTML='<div class="notice" role="alert">教材を読み込めません。index.htmlとphrases.jsなどのファイルを同じフォルダに配置してください。</div>';
 })();

@@ -14,7 +14,7 @@ function boot({stored=null,storageFails=false,media=false,sr=false,hash='',getMe
   set innerHTML(v){this._html=v;for(const match of v.matchAll(/\bid="([^"]+)"/g)){const el=new Element(match[1]);elements.set(match[1],el);}}
   get innerHTML(){return this._html;}
   replaceChildren(...els){this.children=els;}
-  setAttribute(k,v){this[k]=v;} focus(){} click(){} showModal(){this.open=true;} close(){this.open=false;}
+  setAttribute(k,v){this[k]=v;} focus(){this.focused=true;} click(){} showModal(){this.open=true;} close(){this.open=false;}
  }
  for(const id of ['app','nav','main','toast','result-feedback','result-symbol','result-label'])elements.set(id,new Element(id));elements.get('result-feedback').hidden=true;
  class Recognition {
@@ -44,8 +44,8 @@ function boot({stored=null,storageFails=false,media=false,sr=false,hash='',getMe
  const saved=()=>JSON.parse(storage.get('aussie-english-v1')||'{}');
  return {ctx,elements,events,click,advanceFeedback,finishPartner,change,input,saved,setNow,spoken,tracks,recorders,recognizers,revokes,urls,timeouts,flush,html:()=>elements.get('app').innerHTML};
 }
-test('原教材129件を保持し、追加94件を含む223件のJSONと配信JSが一致',()=>{
- assert.equal(data.length,223);assert.equal(new Set(data.map(p=>p.id)).size,223);
+test('原教材129件を保持し、追加134件を含む263件のJSONと配信JSが一致',()=>{
+ assert.equal(data.length,263);assert.equal(new Set(data.map(p=>p.id)).size,263);
  assert.deepEqual(data.slice(0,129),JSON.parse(read('original/phrases.json')));
  const ctx={window:{}};vm.runInNewContext(read('phrases.js'),ctx);assert.equal(JSON.stringify(ctx.window.PHRASES),JSON.stringify(data));
  assert.equal(new Set(data.map(p=>p.category)).size,13);
@@ -125,9 +125,9 @@ test('バックアップUIと旧保存・復元操作を削除し、端末内の
  assert.equal(JSON.stringify(b.saved()),before);assert.equal(b.urls.length,0);
  b.click('tab',{value:'learn'});b.click('situation-select',{value:'すべて'});b.click('select',{id:'2'});b.click('done');
  assert.equal(b.saved().done[5],true);assert.equal(b.saved().done[2],true);assert.equal(b.saved().star[54],true);assert.equal(b.saved().attempts[5],3);
- const restored=boot({stored:b.saved()});assert.match(restored.html(),/<strong>2<small> \/ 223/);assert.doesNotMatch(restored.html(),/バックアップ/);
+ const restored=boot({stored:b.saved()});assert.match(restored.html(),/<strong>2<small> \/ 263/);assert.doesNotMatch(restored.html(),/バックアップ/);
 });
-test('全223会話は空でなく、選択可能なA/B役がある',()=>{
+test('全263会話は空でなく、選択可能なA/B役がある',()=>{
  for(const p of data){assert.ok(p.dialogue.length>=2);assert.ok(p.dialogue.some(d=>d.role==='A'));assert.ok(p.dialogue.some(d=>d.role==='B'));for(const d of p.dialogue)assert.ok(typeof d.text==='string'&&d.text.length>0);}
 });
 
@@ -172,8 +172,8 @@ test('短縮形・スラッシュ・括弧の正当な選択表現で一致、�
 });
 
 test('学習メニューは一箇所、ホームに重複した遷移ボタンを置かない',()=>{
- const b=boot();assert.equal((b.elements.get('nav').innerHTML.match(/data-action="tab"/g)||[]).length,5);assert.doesNotMatch(b.html(),/data-action="tab"|start-learn|mode-grid/);
- for(const value of ['learn','speak','quiz','role']){b.click('tab',{value});assert.doesNotMatch(b.html(),/録音|聞き直|record-stop|playback/);}
+ const b=boot();assert.equal((b.elements.get('nav').innerHTML.match(/data-action="tab"/g)||[]).length,4);assert.doesNotMatch(b.html(),/data-action="tab"|start-learn|mode-grid/);
+ for(const value of ['learn','quiz','role']){b.click('tab',{value});assert.doesNotMatch(b.html(),/録音|聞き直|record-stop|playback/);}
  assert.doesNotMatch(read('app.js')+read('speech.js'),/MediaRecorder|getUserMedia|recordingUrl/);
 });
 test('発音練習で全体が一致したときGOOD、欠落があれば表示しない',()=>{
@@ -193,8 +193,8 @@ test('発話終了イベントでstopし、遅い確定結果を自動判定',()
 });
 
 test('フレーズは最初に13シチュエーションを表示し、選択後だけフレーズを表示',()=>{
- const b=boot();b.click('tab',{value:'learn'});assert.match(b.html(),/どこで話す/);assert.match(b.html(),/situation-grid/);assert.doesNotMatch(b.html(),/No. 001|learn-content/);
- b.click('situation-select',{value:'カフェ'});assert.match(b.html(),/No. 054/);assert.match(b.html(),/24 フレーズ/);assert.doesNotMatch(b.html(),/situation-grid/);
+ const b=boot();b.click('tab',{value:'learn'});assert.match(b.html(),/使う場面から/);assert.match(b.html(),/situation-grid/);assert.doesNotMatch(b.html(),/No. 001|learn-content/);
+ b.click('situation-select',{value:'カフェ'});assert.match(b.html(),/No. 054/);assert.match(b.html(),/26 フレーズ/);assert.doesNotMatch(b.html(),/situation-grid/);
  b.click('situations-back');assert.match(b.html(),/situation-grid/);
 });
 test('音声一致は○、不一致は×。ボタンなしで表示が消え、正解は次へ進む',()=>{
@@ -205,22 +205,22 @@ test('正解表示中に別の画面へ移動しても古い自動遷移を実�
  const b=boot({sr:true});b.click('tab',{value:'quiz'});b.click('situation-select',{value:'すべて'});b.click('quiz-recognize');b.recognizers[0].deliver({results:[[{transcript:'How is it going'}]]});const timer=[...b.timeouts.values()].find(t=>t.ms===1100);b.click('tab',{value:'home'});timer.fn();assert.match(b.html(),/Australia/);assert.equal(b.elements.get('result-feedback').hidden,true);
 });
 test('音声入力画面に手動終了ボタンを出さない',()=>{
- const b=boot({sr:true});for(const value of ['speak','quiz','role']){b.click('tab',{value});assert.doesNotMatch(b.html(),/recognize-stop|recognition-stop|話し終わった/);}
+ const b=boot({sr:true});for(const value of ['learn','quiz','role']){b.click('tab',{value});assert.doesNotMatch(b.html(),/recognize-stop|recognition-stop|話し終わった/);}
 });
 test('暗記は正解後自動で次問へ、会話は一時停止で古い自動遷移を止める',()=>{
  const q=boot({sr:true});q.click('tab',{value:'quiz'});q.click('situation-select',{value:'すべて'});q.click('quiz-recognize');q.recognizers[0].deliver({results:[[{transcript:'How is it going'}]]});q.advanceFeedback();assert.match(q.html(),/No. 2/);
  const b=boot({sr:true});b.click('tab',{value:'role'});b.click('situation-select',{value:'すべて'});b.change('my-role','A');b.click('conversation-start');b.recognizers[0].deliver({results:[[{transcript:data[0].dialogue[0].text}]]});const old=[...b.timeouts.values()].find(t=>t.ms===1100);b.click('conversation-pause');old.fn();assert.match(b.html(),/1 \/ 4/);assert.match(b.html(),/再開/);
 });
-test('全4学習モードは最初にシチュエーションを選び、選び直せる',()=>{
- const b=boot();for(const value of ['learn','speak','quiz','role']){
+test('全3学習モードは最初にシチュエーションを選び、選び直せる',()=>{
+ const b=boot();for(const value of ['learn','quiz','role']){
   b.click('tab',{value});assert.match(b.html(),/situation-grid/);assert.doesNotMatch(b.html(),/id="recognize-start"|id="role-id"|id="quiz-input"/);
   b.click('situation-select',{value:'カフェ'});assert.doesNotMatch(b.html(),/situation-grid/);assert.match(b.html(),/カフェ/);
   b.click('situations-back');assert.match(b.html(),/situation-grid/);
  }
 });
 test('発音練習の前後移動と正解後の自動移動は選択シーンの範囲で循環',()=>{
- const b=boot({sr:true});b.click('tab',{value:'speak'});b.click('situation-select',{value:'カフェ'});assert.match(b.html(),/Can I get a latte/);assert.match(b.html(),/1 \/ 24/);
- b.click('prev');assert.match(b.html(),/How long is the wait for food/);assert.match(b.html(),/24 \/ 24/);b.click('recognize');b.recognizers[0].deliver({results:[[{transcript:data.filter(p=>p.category==='カフェ').at(-1).en}]]});b.advanceFeedback();assert.match(b.html(),/Can I get a latte/);assert.match(b.html(),/1 \/ 24/);
+ const b=boot({sr:true});b.click('tab',{value:'speak'});b.click('situation-select',{value:'カフェ'});assert.match(b.html(),/Can I get a latte/);assert.match(b.html(),/1 \/ 26/);
+ b.click('prev');assert.match(b.html(),/Could we have a few more minutes/);assert.match(b.html(),/26 \/ 26/);b.click('recognize');b.recognizers[0].deliver({results:[[{transcript:data.filter(p=>p.category==='カフェ').at(-1).en}]]});b.advanceFeedback();assert.match(b.html(),/Can I get a latte/);assert.match(b.html(),/1 \/ 26/);
 });
 test('暗記の誤答優先・次問も選択シーン外を出題しない',()=>{
  const b=boot({stored:{done:{},star:{1:true},quiz:{'1:en':{total:5,correct:0,misses:5,lastWrong:true},'55:en':{total:1,correct:0,misses:1,lastWrong:true}}}});
@@ -235,7 +235,7 @@ test('会話は選んだ場面の教材を表示し、Extra Practiceも対応す
  b.click('situations-back');b.click('situation-select',{value:'リアクション・フィラー'});assert.doesNotMatch(b.html(),/data-action="role-branch"/);assert.match(b.html(),/data-phrase-id="22"/);
 });
 test('13シチュエーションは発音・暗記・会話のどのモードでも対象教材に一致',()=>{
- const b=boot();for(const value of ['speak','quiz','role'])for(const cat of [...new Set(data.map(p=>p.category))]){
+ const b=boot();for(const value of ['learn','quiz','role'])for(const cat of [...new Set(data.map(p=>p.category))]){
   b.click('tab',{value});b.click('situations-back');b.click('situation-select',{value:cat});const first=data.find(p=>p.category===cat);assert.match(b.html(),new RegExp(cat));
   if(value==='quiz')assert.ok(b.html().includes(`No. ${first.id}`));
   if(value==='role')assert.ok(b.html().includes(`data-phrase-id="${first.id}"`));
@@ -281,17 +281,17 @@ test('場面・会話の選択欄を削除し、役割選択とスタートは�
 test('追加会話タブのラベルをExtra Practiceに変更',()=>{
  const b=boot();b.click('tab',{value:'role'});b.click('situation-select',{value:'カフェ'});assert.match(b.html(),/data-action="role-branch"[^>]*>Extra Practice<\/button>/);assert.doesNotMatch(b.html(),/>追加の分岐会話</);
 });
-test('新教材40件を予定の配分で追加し、ID・英文は重複しない',()=>{
- const added=data.slice(129,169);assert.equal(added.length,40);assert.deepEqual(added.map(p=>p.id),Array.from({length:40},(_,i)=>130+i));assert.equal(new Set(data.map(p=>p.en.toLowerCase())).size,223);
+test('初回追加40件の配分を保持し、全教材のID・英文は重複しない',()=>{
+ const added=data.slice(129,169);assert.equal(added.length,40);assert.deepEqual(added.map(p=>p.id),Array.from({length:40},(_,i)=>130+i));assert.equal(new Set(data.map(p=>p.en.toLowerCase())).size,263);
  for(const [cat,count] of [['ホームステイ',8],['学校・授業での交流',6],['科学研修・施設見学',6],['バス・電車での移動',6],['体調・困ったとき',6]])assert.equal(added.filter(p=>p.category===cat).length,count);
  assert.equal(added.filter(p=>data.slice(0,129).some(old=>old.category===p.category)).length,8);
 });
 test('追加全40件に日本語・対象フレーズを含むA/B会話があり、音声照合できる',()=>{
  const {ctx}=boot();for(const p of data.slice(129,169)){assert.equal(p.source,'研修向け追加教材');assert.ok(p.ja.length>0);assert.equal(p.dialogue.length,4);assert.deepEqual(p.dialogue.map(d=>d.role),['A','B','A','B']);assert.ok(p.dialogue.some(d=>d.text.includes(p.en)));assert.equal(ctx.AussieCore.spokenCheck(p.en,p.en).score,100);}
 });
-test('件数表示を223に更新し、全13場面が4モードで選択できる',()=>{
- const b=boot();assert.match(b.html(),/223 PHRASES/);assert.match(b.elements.get('nav').innerHTML,/>223<\/span>/);assert.match(b.html(),/\/ 223/);
- for(const mode of ['learn','speak','quiz','role']){b.click('tab',{value:mode});b.click('situations-back');for(const cat of [...new Set(data.map(p=>p.category))])assert.ok(b.html().includes(`data-value="${cat}"`),cat);}
+test('件数表示を263に更新し、全13場面が3モードで選択できる',()=>{
+ const b=boot();assert.match(b.html(),/263 PHRASES/);assert.match(b.elements.get('nav').innerHTML,/>263<\/span>/);assert.match(b.html(),/\/ 263/);
+ for(const mode of ['learn','quiz','role']){b.click('tab',{value:mode});b.click('situations-back');for(const cat of [...new Set(data.map(p=>p.category))])assert.ok(b.html().includes(`data-value="${cat}"`),cat);}
 });
 test('新規5場面のExtra Practiceは自動会話を最後まで完走できる',()=>{
  const mapping={'ホームステイ':'homestay','学校・授業での交流':'school-exchange','科学研修・施設見学':'science-tour','バス・電車での移動':'public-transport','体調・困ったとき':'ask-for-help'};
@@ -302,7 +302,7 @@ test('新規5場面のExtra Practiceは自動会話を最後まで完走でき�
  }
 });
 test('既存129件の学習記録を保持したまま新教材を未学習で追加',()=>{
- const done=Object.fromEntries(data.slice(0,129).map(p=>[p.id,true]));const b=boot({stored:{done,star:{54:true},attempts:{54:8}}});assert.match(b.html(),/<strong>129<small> \/ 223/);b.click('tab',{value:'learn'});b.click('situation-select',{value:'ホームステイ'});assert.match(b.html(),/No. 130/);assert.match(b.html(),/>覚えた！<\/button>/);b.click('done');assert.equal(b.saved().done[54],true);assert.equal(b.saved().attempts[54],8);assert.equal(b.saved().done[130],true);
+ const done=Object.fromEntries(data.slice(0,129).map(p=>[p.id,true]));const b=boot({stored:{done,star:{54:true},attempts:{54:8}}});assert.match(b.html(),/<strong>129<small> \/ 263/);b.click('tab',{value:'learn'});b.click('situation-select',{value:'ホームステイ'});assert.match(b.html(),/No. 130/);assert.match(b.html(),/>覚えた！<\/button>/);b.click('done');assert.equal(b.saved().done[54],true);assert.equal(b.saved().attempts[54],8);assert.equal(b.saved().done[130],true);
 });
 
 test('ホームに記録と苦手を統合し、旧記録URLもホームに案内',()=>{
@@ -378,9 +378,9 @@ test('分岐会話は相手・選択肢・回答ログにも日本語訳を表�
  const b=boot({sr:true});b.click('tab',{value:'role'});b.click('situation-select',{value:'カフェ'});b.click('role-branch');assert.match(b.html(),/ご注文は何になさいますか/);assert.match(b.html(),/ラテ/);
  b.click('conversation-start');b.finishPartner();b.recognizers[0].deliver({results:[[{transcript:'Can I get a latte'}]]});b.advanceFeedback();assert.match(b.html(),/カフェラテをください/);assert.match(b.html(),/店内か持ち帰りか/);
 });
-test('13場面のイラスト参照先が存在し、4モードに個別のテーマを設定する',()=>{
+test('13場面のイラスト参照先が存在し、3モードに個別のテーマを設定する',()=>{
  const svg=read('assets/scenes.svg'),b=boot();
- for(const mode of ['learn','speak','quiz','role']){
+ for(const mode of ['learn','quiz','role']){
   b.click('tab',{value:mode});assert.equal(b.elements.get('app')['data-mode'],mode);
   assert.equal((b.html().match(/class="scene-art"/g)||[]).length,13);
   for(let i=0;i<13;i++){assert.ok(b.html().includes(`assets/scenes.svg#scene-${i}`));assert.ok(svg.includes(`id="scene-${i}"`));}
@@ -388,17 +388,17 @@ test('13場面のイラスト参照先が存在し、4モードに個別のテ�
 });
 
 test('ポスター30フレーズを6段階で追加し、実例とテンプレートを区別する',()=>{
- const added=data.slice(193);assert.equal(added.length,30);assert.deepEqual(added.map(p=>p.id),Array.from({length:30},(_,i)=>194+i));
+ const added=data.slice(193,223);assert.equal(added.length,30);assert.deepEqual(added.map(p=>p.id),Array.from({length:30},(_,i)=>194+i));
  assert.ok(added.every(p=>p.category==='ポスターセッション'));assert.equal(new Set(added.map(p=>p.section)).size,6);
  const b=boot();for(const p of added){assert.equal(p.dialogue.length,4);assert.ok(p.dialogue.some(d=>d.text===p.en));assert.doesNotMatch(p.en,/[\[\]]/);assert.equal(b.ctx.AussieCore.spokenCheck(p.en,p.en).score,100);for(const d of p.dialogue)assert.ok(b.ctx.DIALOGUE_JA[d.text]);}
  assert.ok(added.some(p=>p.templateEn?.includes('[water quality]')));
  b.click('tab',{value:'learn'});b.click('situation-select',{value:'ポスターセッション'});assert.match(b.html(),/30 フレーズ/);assert.match(b.html(),/練習用の研究例/);b.click('select',{id:'195'});assert.match(b.html(),/\[water quality\]/);b.click('toggle-en');assert.doesNotMatch(b.html(),/\[water quality\]/);
 });
-test('ポスターは全4モードで選べ、発音・暗記・会話の対象が30件に限定される',()=>{
- const b=boot({sr:true});for(const mode of ['learn','speak','quiz','role']){
+test('ポスターは全3モードで選べ、発音・暗記・会話の対象が30件に限定される',()=>{
+ const b=boot({sr:true});for(const mode of ['learn','quiz','role']){
   b.click('tab',{value:mode});assert.match(b.html(),/POSTER SESSION/);b.click('situation-select',{value:'ポスターセッション'});assert.match(b.html(),/ポスターセッション/);
-  if(mode==='learn'||mode==='speak')assert.match(b.html(),/1 \/ 30/);
-  if(mode==='speak'){b.click('prev');assert.match(b.html(),/interesting point/);b.click('next');assert.match(b.html(),/Would you like to hear/);}
+  if(mode==='learn')assert.match(b.html(),/1 \/ 30/);
+  if(mode==='learn'){b.click('prev');assert.match(b.html(),/interesting point/);b.click('next');assert.match(b.html(),/Would you like to hear/);}
   if(mode==='quiz'){b.click('quiz-recognize');b.recognizers.at(-1).deliver({results:[[{transcript:data[193].en}]]});b.advanceFeedback();assert.match(b.html(),/No. 195/);assert.equal(b.saved().quiz['194:en'].correct,1);}
   if(mode==='role'){assert.match(b.html(),/data-phrase-id="194"/);assert.match(b.html(),/Extra Practice/);assert.match(b.html(),/研究について聞いてみませんか/);}
  }
@@ -416,7 +416,7 @@ test('ポスターの実験・シミュレーション・証明の3経路は自�
 });
 test('ポスターの研究例には実験・シミュレーション・数学の証明と慎重な結論が含まれる',()=>{
  const text=JSON.stringify(data.slice(193));assert.match(text,/simulation/);assert.match(text,/proof/);assert.match(text,/prime numbers/);assert.match(text,/suggest that/);assert.match(text,/more data/);assert.match(text,/small sample size/);
- const b=boot({stored:{done:Object.fromEntries(data.slice(0,193).map(p=>[p.id,true])),star:{54:true},attempts:{54:4}}});assert.match(b.html(),/<strong>193<small> \/ 223/);b.click('daily-start');assert.equal(b.saved().done[194],undefined);assert.equal(b.saved().star[54],true);assert.equal(b.saved().attempts[54],4);
+ const b=boot({stored:{done:Object.fromEntries(data.slice(0,193).map(p=>[p.id,true])),star:{54:true},attempts:{54:4}}});assert.match(b.html(),/<strong>193<small> \/ 263/);b.click('daily-start');assert.equal(b.saved().done[194],undefined);assert.equal(b.saved().star[54],true);assert.equal(b.saved().attempts[54],4);
 });
 test('数字・短縮形の音声表記差を吸収し、異なる数値は一致にしない',()=>{
  const C=boot().ctx.AussieCore;
@@ -432,27 +432,27 @@ function progressMeters(html){
   return {label:attr('aria-label'),value:Number(attr('value')),max:Number(attr('max')),text:attr('aria-valuetext')};
  });
 }
-test('学習済みメーターは保存済み件数を使い、未完了の222件を100%にしない',()=>{
- for(const count of [0,111,222,223]){
+test('学習済みメーターは保存済み件数を使い、未完了の262件を100%にしない',()=>{
+ for(const count of [0,131,262,263]){
   const done=Object.fromEntries(data.slice(0,count).map(p=>[p.id,true])),b=boot({stored:{done}});
   const overall=progressMeters(b.html()).find(x=>x.label==='全フレーズの学習済み');
-  assert.equal(overall.value,count);assert.equal(overall.max,223);assert.match(overall.text,new RegExp(`${count} / 223`));
-  if(count===222){assert.match(overall.text,/99%/);assert.match(b.html(),/99% READY/);assert.doesNotMatch(b.html(),/100% READY/);}
-  if(count===223){assert.match(overall.text,/100%/);assert.match(b.html(),/100% READY/);}
+  assert.equal(overall.value,count);assert.equal(overall.max,263);assert.match(overall.text,new RegExp(`${count} / 263`));
+  if(count===262){assert.match(overall.text,/99%/);assert.match(b.html(),/99% READY/);assert.doesNotMatch(b.html(),/100% READY/);}
+  if(count===263){assert.match(overall.text,/100%/);assert.match(b.html(),/100% READY/);}
  }
 });
 test('各モードの13場面に学習済みメーターを表示し、場面別の分母を使う',()=>{
  const b=boot({stored:{done:{54:true,55:true,67:true}}});
- for(const mode of ['learn','speak','quiz','role']){
+ for(const mode of ['learn','quiz','role']){
   b.click('tab',{value:mode});const meters=progressMeters(b.html());assert.equal(meters.length,13);
   const cafe=meters.find(x=>x.label==='カフェの学習済み'),airport=meters.find(x=>x.label==='空港・機内の学習済み');
-  assert.equal(cafe.value,2);assert.equal(cafe.max,24);assert.equal(airport.value,1);assert.equal(airport.max,30);
+  assert.equal(cafe.value,2);assert.equal(cafe.max,26);assert.equal(airport.value,1);assert.equal(airport.max,30);
  }
 });
 test('覚えたの登録・解除で一覧・場面・ホームのメーターと自動保存が連動する',()=>{
  const b=boot();b.click('tab',{value:'learn'});b.click('situation-select',{value:'カフェ'});b.click('done');
  const get=label=>progressMeters(b.html()).find(x=>x.label===label);
- assert.equal(get('このリストの学習済み').value,1);assert.equal(get('このリストの学習済み').max,24);assert.equal(b.saved().done[54],true);
+ assert.equal(get('このリストの学習済み').value,1);assert.equal(get('このリストの学習済み').max,26);assert.equal(b.saved().done[54],true);
  b.click('situations-back');assert.equal(get('カフェの学習済み').value,1);
  b.click('tab',{value:'home'});assert.equal(get('全フレーズの学習済み').value,1);assert.equal(get('カフェの学習済み').value,1);
  b.click('tab',{value:'learn'});b.click('situation-select',{value:'カフェ'});b.click('done');assert.equal(get('このリストの学習済み').value,0);assert.equal(b.saved().done[54],false);
@@ -493,4 +493,76 @@ test('別タブ・ページの復帰時にも日付を更新し、学習画面�
 test('保存エラーでも削除済みバックアップへ案内せず、練習を続けられる',()=>{
  const b=boot({storageFails:true});b.click('tab',{value:'learn'});b.click('situation-select',{value:'カフェ'});b.click('done');
  assert.match(b.elements.get('toast').textContent,/サイトデータの保存設定/);assert.doesNotMatch(b.html()+b.elements.get('toast').textContent,/バックアップ|復元|JSONで保存/);
+});
+
+test('フレーズと発音を1つの画面に統合し、メニューは4項目だけにする',()=>{
+ const b=boot({sr:true}),nav=b.elements.get('nav').innerHTML;
+ assert.equal((nav.match(/data-action="tab"/g)||[]).length,4);assert.doesNotMatch(nav,/data-value="speak"|発音練習/);
+ b.click('tab',{value:'learn'});b.click('situation-select',{value:'カフェ'});
+ assert.match(b.html(),/data-action="speak-phrase"/);assert.match(b.html(),/data-action="recognize"/);assert.match(b.html(),/data-action="star"/);assert.match(b.html(),/data-action="done"/);
+ assert.match(b.html(),/会話で使ってみよう/);assert.match(b.html(),/What can I get you/);assert.match(b.html(),/class="dialogue-ja"/);
+ b.click('speak-phrase');assert.equal(b.spoken.at(-1).text,data[53].en);assert.equal(b.spoken.at(-1).lang,'en-AU');
+ b.click('recognize');b.recognizers.at(-1).deliver({results:[[{transcript:data[53].en}]]});assert.equal(b.saved().done[54],true);assert.equal(b.elements.get('result-symbol').textContent,'○');b.advanceFeedback();assert.match(b.html(),/No. 055/);
+});
+test('旧発音URLと操作は統合フレーズへ案内し、古い認識結果は破棄する',()=>{
+ const b=boot({sr:true,hash:'#speak'});assert.equal(b.ctx.location.hash,'#learn');assert.equal(b.elements.get('app')['data-mode'],'learn');
+ b.click('situation-select',{value:'あいさつ'});b.click('recognize');const old=b.recognizers.at(-1),late=old.onresult;
+ b.click('tab',{value:'quiz'});late({results:[[{transcript:data[0].en}]]});assert.equal(b.saved().done?.[1],undefined);
+ b.click('tab',{value:'speak'});assert.equal(b.ctx.location.hash,'#learn');assert.match(b.html(),/使う場面から/);
+});
+test('実用40件を重複なく追加し、会話例・日本語訳・音声照合を揃える',()=>{
+ const added=data.slice(223),b=boot();assert.equal(added.length,40);assert.deepEqual(added.map(p=>p.id),Array.from({length:40},(_,i)=>224+i));
+ for(const p of added){assert.equal(p.source,'日常の実用表現追加教材');assert.equal(p.dialogue.length,4);assert.deepEqual(p.dialogue.map(d=>d.role),['A','B','A','B']);assert.equal(p.dialogue[1].text,p.en);assert.ok(p.ja);assert.equal(b.ctx.AussieCore.spokenCheck(p.en,p.en).score,100);for(const d of p.dialogue)assert.match(b.ctx.DIALOGUE_JA[d.text],/[ぁ-んァ-ヶ一-龠]/);}
+ assert.ok(added.some(p=>p.en==='That works for me.'));assert.ok(added.some(p=>p.en==='I’m not sure how to say this in English.'));
+});
+test('新着40件から1タップで練習でき、全40件の発話が自動保存される',()=>{
+ const b=boot({sr:true});b.click('tab',{value:'learn'});b.click('review-new');assert.match(b.html(),/新着40フレーズ/);assert.match(b.html(),/No. 224/);
+ for(const p of data.slice(223)){
+  assert.match(b.html(),new RegExp(`No. ${p.id}`));b.click('recognize');b.recognizers.at(-1).deliver({results:[[{transcript:p.en}]]});assert.equal(b.saved().done[p.id],true);b.advanceFeedback();
+ }
+ assert.match(b.html(),/No. 224/);assert.equal(Object.values(b.saved().done).filter(Boolean).length,40);
+});
+function dragPhrase(b,{dx=-100,dy=4,pointerType='touch',inside=true,cancel=false,upId=1}={}){
+ const target={closest:()=>inside?{dataset:{phraseId:'test'}}:null};
+ b.events.pointerdown({target,pointerType,isPrimary:true,pointerId:1,clientX:150,clientY:90});
+ if(cancel)b.events.pointercancel();
+ b.events.pointerup({target,pointerType,pointerId:upId,clientX:150+dx,clientY:90+dy});
+}
+test('文字部分の左右スワイプで選択した場面内を前後に移動できる',()=>{
+ const b=boot();b.click('tab',{value:'learn'});b.click('situation-select',{value:'カフェ'});
+ dragPhrase(b);assert.match(b.html(),/No. 055/);dragPhrase(b,{dx:100});assert.match(b.html(),/No. 054/);dragPhrase(b,{dx:100});assert.match(b.html(),/No. 257/);
+ b.click('situations-back');b.click('review-new');dragPhrase(b,{dx:100});assert.match(b.html(),/No. 263/);dragPhrase(b);assert.match(b.html(),/No. 224/);
+});
+test('縦スクロール・小さな動き・マウス操作・カード外操作では切り替えない',()=>{
+ const b=boot();b.click('tab',{value:'learn'});b.click('situation-select',{value:'カフェ'});
+ for(const options of [{dx:100,dy:180},{dx:-30},{pointerType:'mouse'},{inside:false},{cancel:true},{upId:2}]){dragPhrase(b,options);assert.match(b.html(),/No. 054/);}
+ b.click('tab',{value:'role'});dragPhrase(b);assert.match(b.html(),/CONVERSATION/);assert.match(b.html(),/situation-grid/);
+});
+test('スワイプで音声入力をキャンセルし、移動前の認識結果では判定しない',()=>{
+ const b=boot({sr:true});b.click('tab',{value:'learn'});b.click('situation-select',{value:'カフェ'});b.click('recognize');const old=b.recognizers.at(-1),late=old.onresult;
+ dragPhrase(b);assert.equal(old.aborted,true);late({results:[[{transcript:data[53].en}]]});assert.match(b.html(),/No. 055/);assert.equal(b.saved().done?.[54],undefined);assert.equal(b.elements.get('result-feedback').hidden,true);
+});
+test('矢印キーでカードを移動し、移動後もキーボード操作を続けられる',()=>{
+ const b=boot();b.click('tab',{value:'learn'});b.click('situation-select',{value:'カフェ'});let prevented=0;
+ const target={closest:()=>({})};b.events.keydown({target,key:'ArrowRight',preventDefault:()=>prevented++});assert.match(b.html(),/No. 055/);assert.equal(b.elements.get('study-phrase').focused,true);
+ b.events.keydown({target,key:'ArrowLeft',preventDefault:()=>prevented++});assert.match(b.html(),/No. 054/);assert.equal(prevented,2);
+ b.events.keydown({target,key:'ArrowRight',ctrlKey:true,preventDefault:()=>prevented++});assert.match(b.html(),/No. 054/);
+});
+test('会話に無効な教材ボタンを置かず、Extra Practiceと戻る操作が動作する',()=>{
+ const b=boot();b.click('tab',{value:'role'});b.click('situation-select',{value:'カフェ'});assert.doesNotMatch(b.html(),/教材の会話|role-textbook/);assert.match(b.html(),/data-phrase-id="54"/);assert.match(b.html(),/Extra Practice/);
+ b.click('role-branch');assert.match(b.html(),/分岐シナリオ/);assert.match(b.html(),/フレーズの会話に戻る/);b.click('role-return');assert.match(b.html(),/data-phrase-id="54"/);assert.doesNotMatch(b.html(),/分岐シナリオ|教材の会話/);
+ b.click('situations-back');b.click('situation-select',{value:'リアクション・フィラー'});assert.doesNotMatch(b.html(),/role-branch|role-return|教材の会話/);assert.match(b.html(),/data-phrase-id="22"/);
+});
+test('苦手登録や表示切替でマイクの待機状態を保ち、判定は現在のカードに残る',()=>{
+ const b=boot({sr:true});b.click('tab',{value:'learn'});b.click('situation-select',{value:'カフェ'});b.click('recognize');b.click('star');assert.equal(b.elements.get('recognize-start').disabled,true);
+ b.recognizers.at(-1).deliver({results:[[{transcript:'wrong answer'}]]});b.advanceFeedback();b.click('toggle-ja');assert.match(b.html(),/wrong/);assert.match(b.html(),/単語一致度/);assert.equal(b.saved().star[54],true);
+});
+test('成功表示中にお手本を選び直した場合は自動遷移をキャンセルする',()=>{
+ const b=boot({sr:true});b.click('tab',{value:'learn'});b.click('situation-select',{value:'カフェ'});b.click('recognize');b.recognizers.at(-1).deliver({results:[[{transcript:data[53].en}]]});const pending=[...b.timeouts.values()].find(t=>t.ms===1100);
+ b.click('speak-phrase');pending.fn();assert.match(b.html(),/No. 054/);assert.equal(b.spoken.at(-1).text,data[53].en);
+});
+
+test('苦手だけ表示中に登録解除して次のカードへ移ると、前の音声入力を破棄する',()=>{
+ const b=boot({sr:true,stored:{star:{54:true,55:true}}});b.click('tab',{value:'learn'});b.click('situation-select',{value:'カフェ'});b.change('only-star','',true);b.click('recognize');const r=b.recognizers.at(-1),late=r.onresult;
+ b.click('star');assert.equal(r.aborted,true);assert.match(b.html(),/No. 055/);late({results:[[{transcript:data[53].en}]]});assert.equal(b.saved().done?.[54],undefined);assert.equal(b.saved().done?.[55],undefined);
 });

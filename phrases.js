@@ -5374,5 +5374,1005 @@ window.PHRASES = [
         "text": "Thank you. We will keep working on it."
       }
     ]
+  },
+  {
+    "id": 224,
+    "en": "That works for me.",
+    "ja": "私はそれで大丈夫だよ。",
+    "category": "あいさつ",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Shall we meet at the library at four?"
+      },
+      {
+        "role": "B",
+        "text": "That works for me."
+      },
+      {
+        "role": "A",
+        "text": "Great. See you there."
+      },
+      {
+        "role": "B",
+        "text": "See you then."
+      }
+    ]
+  },
+  {
+    "id": 225,
+    "en": "I’ll be right back.",
+    "ja": "すぐ戻るね。",
+    "category": "あいさつ",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Are you leaving already?"
+      },
+      {
+        "role": "B",
+        "text": "I’ll be right back."
+      },
+      {
+        "role": "A",
+        "text": "Okay. I’ll save your seat."
+      },
+      {
+        "role": "B",
+        "text": "Thanks. I just need to get my water bottle."
+      }
+    ]
+  },
+  {
+    "id": 226,
+    "en": "Do you mind if I join you?",
+    "ja": "一緒に参加してもいい？",
+    "category": "学校・授業での交流",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "We’re playing a board game."
+      },
+      {
+        "role": "B",
+        "text": "Do you mind if I join you?"
+      },
+      {
+        "role": "A",
+        "text": "Not at all. Come and sit here."
+      },
+      {
+        "role": "B",
+        "text": "Thanks. How do we play?"
+      }
+    ]
+  },
+  {
+    "id": 227,
+    "en": "Could you show me how to do it?",
+    "ja": "やり方を見せてもらえますか？",
+    "category": "学校・授業での交流",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "First, fold the paper like this."
+      },
+      {
+        "role": "B",
+        "text": "Could you show me how to do it?"
+      },
+      {
+        "role": "A",
+        "text": "Sure. Watch this step."
+      },
+      {
+        "role": "B",
+        "text": "Oh, I see. Let me try."
+      }
+    ]
+  },
+  {
+    "id": 228,
+    "en": "I’m not sure how to say this in English.",
+    "ja": "英語でどう言えばいいかわかりません。",
+    "category": "聞き返す・断る・感謝する",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "What are you trying to explain?"
+      },
+      {
+        "role": "B",
+        "text": "I’m not sure how to say this in English."
+      },
+      {
+        "role": "A",
+        "text": "That’s okay. Can you describe it?"
+      },
+      {
+        "role": "B",
+        "text": "It’s a tool we use to measure temperature."
+      }
+    ]
+  },
+  {
+    "id": 229,
+    "en": "Sorry, I meant tomorrow.",
+    "ja": "ごめん、明日という意味でした。",
+    "category": "聞き返す・断る・感謝する",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Did you say the tour is today?"
+      },
+      {
+        "role": "B",
+        "text": "Sorry, I meant tomorrow."
+      },
+      {
+        "role": "A",
+        "text": "Oh, tomorrow. Thanks for checking."
+      },
+      {
+        "role": "B",
+        "text": "No problem. We’re meeting at nine."
+      }
+    ]
+  },
+  {
+    "id": 230,
+    "en": "Let me check with my teacher.",
+    "ja": "先生に確認させてください。",
+    "category": "学校・授業での交流",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Can you join our club activity after school?"
+      },
+      {
+        "role": "B",
+        "text": "Let me check with my teacher."
+      },
+      {
+        "role": "A",
+        "text": "Of course. Let me know later."
+      },
+      {
+        "role": "B",
+        "text": "Thanks. I’d love to join if I can."
+      }
+    ]
+  },
+  {
+    "id": 231,
+    "en": "Give me a second.",
+    "ja": "ちょっと待ってね。",
+    "category": "リアクション・フィラー",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Are you ready to go?"
+      },
+      {
+        "role": "B",
+        "text": "Give me a second."
+      },
+      {
+        "role": "A",
+        "text": "Sure. Do you need any help?"
+      },
+      {
+        "role": "B",
+        "text": "No, thanks. I’m just finding my hat."
+      }
+    ]
+  },
+  {
+    "id": 232,
+    "en": "I’m not sure yet.",
+    "ja": "まだよくわからないな。",
+    "category": "リアクション・フィラー",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Which activity would you like to try?"
+      },
+      {
+        "role": "B",
+        "text": "I’m not sure yet."
+      },
+      {
+        "role": "A",
+        "text": "You can decide after lunch."
+      },
+      {
+        "role": "B",
+        "text": "Thanks. I’ll think about it."
+      }
+    ]
+  },
+  {
+    "id": 233,
+    "en": "It depends.",
+    "ja": "場合によるね。",
+    "category": "リアクション・フィラー",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Do you usually study in the library?"
+      },
+      {
+        "role": "B",
+        "text": "It depends."
+      },
+      {
+        "role": "A",
+        "text": "What does it depend on?"
+      },
+      {
+        "role": "B",
+        "text": "If it’s busy, I study at home."
+      }
+    ]
+  },
+  {
+    "id": 234,
+    "en": "I know what you mean.",
+    "ja": "言いたいこと、わかるよ。",
+    "category": "リアクション・フィラー",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "It’s hard to explain your ideas in another language."
+      },
+      {
+        "role": "B",
+        "text": "I know what you mean."
+      },
+      {
+        "role": "A",
+        "text": "Does that happen to you too?"
+      },
+      {
+        "role": "B",
+        "text": "Yes, but I’m getting more confident."
+      }
+    ]
+  },
+  {
+    "id": 235,
+    "en": "I’ve never tried that before.",
+    "ja": "それはまだ試したことがないよ。",
+    "category": "リアクション・フィラー",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Have you ever played cricket?"
+      },
+      {
+        "role": "B",
+        "text": "I’ve never tried that before."
+      },
+      {
+        "role": "A",
+        "text": "Would you like to have a go?"
+      },
+      {
+        "role": "B",
+        "text": "Yes, please. Could you teach me?"
+      }
+    ]
+  },
+  {
+    "id": 236,
+    "en": "What’s it like?",
+    "ja": "どんな感じなの？",
+    "category": "リアクション・フィラー",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Our school has a robotics club."
+      },
+      {
+        "role": "B",
+        "text": "What’s it like?"
+      },
+      {
+        "role": "A",
+        "text": "We build robots and enter competitions."
+      },
+      {
+        "role": "B",
+        "text": "That sounds exciting."
+      }
+    ]
+  },
+  {
+    "id": 237,
+    "en": "How did it go?",
+    "ja": "どうだった？",
+    "category": "あいさつ",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "I gave my presentation this morning."
+      },
+      {
+        "role": "B",
+        "text": "How did it go?"
+      },
+      {
+        "role": "A",
+        "text": "Better than I expected."
+      },
+      {
+        "role": "B",
+        "text": "That’s great to hear."
+      }
+    ]
+  },
+  {
+    "id": 238,
+    "en": "What have you been up to?",
+    "ja": "最近、何をしていたの？",
+    "category": "あいさつ",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Hi! I haven’t seen you for a few days."
+      },
+      {
+        "role": "B",
+        "text": "What have you been up to?"
+      },
+      {
+        "role": "A",
+        "text": "I’ve been working on a science project."
+      },
+      {
+        "role": "B",
+        "text": "I’d love to hear about it."
+      }
+    ]
+  },
+  {
+    "id": 239,
+    "en": "What are you up to after school?",
+    "ja": "放課後は何をする予定？",
+    "category": "学校・授業での交流",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "We’ve finished our last lesson."
+      },
+      {
+        "role": "B",
+        "text": "What are you up to after school?"
+      },
+      {
+        "role": "A",
+        "text": "I’m going to basketball practice."
+      },
+      {
+        "role": "B",
+        "text": "Good luck with practice."
+      }
+    ]
+  },
+  {
+    "id": 240,
+    "en": "Do you want to come along?",
+    "ja": "一緒に来ない？",
+    "category": "あいさつ",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "We’re going to watch the school concert."
+      },
+      {
+        "role": "B",
+        "text": "Do you want to come along?"
+      },
+      {
+        "role": "A",
+        "text": "I’d love to. What time does it start?"
+      },
+      {
+        "role": "B",
+        "text": "At three. Let’s meet outside the hall."
+      }
+    ]
+  },
+  {
+    "id": 241,
+    "en": "Let’s swap contact details.",
+    "ja": "連絡先を交換しよう。",
+    "category": "あいさつ",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "It was really nice getting to know you."
+      },
+      {
+        "role": "B",
+        "text": "Let’s swap contact details."
+      },
+      {
+        "role": "A",
+        "text": "Sure. I’d like to keep in touch."
+      },
+      {
+        "role": "B",
+        "text": "Me too. Thanks for everything."
+      }
+    ]
+  },
+  {
+    "id": 242,
+    "en": "Could you speak up a little?",
+    "ja": "もう少し大きな声で話してもらえますか？",
+    "category": "聞き返す・断る・感謝する",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Our meeting point is near the entrance."
+      },
+      {
+        "role": "B",
+        "text": "Could you speak up a little?"
+      },
+      {
+        "role": "A",
+        "text": "Sure. Meet us near the main entrance."
+      },
+      {
+        "role": "B",
+        "text": "Thanks. I can hear you now."
+      }
+    ]
+  },
+  {
+    "id": 243,
+    "en": "Could you use a simpler word?",
+    "ja": "もう少し簡単な言葉で言ってもらえますか？",
+    "category": "聞き返す・断る・感謝する",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "The two results are approximately equal."
+      },
+      {
+        "role": "B",
+        "text": "Could you use a simpler word?"
+      },
+      {
+        "role": "A",
+        "text": "Sure. They’re almost the same."
+      },
+      {
+        "role": "B",
+        "text": "Thank you. That makes sense."
+      }
+    ]
+  },
+  {
+    "id": 244,
+    "en": "Did I say that correctly?",
+    "ja": "今の言い方で合っていますか？",
+    "category": "聞き返す・断る・感謝する",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Try saying “Good on ya!”"
+      },
+      {
+        "role": "B",
+        "text": "Did I say that correctly?"
+      },
+      {
+        "role": "A",
+        "text": "Yes, I understood you."
+      },
+      {
+        "role": "B",
+        "text": "Thanks for helping me practise."
+      }
+    ]
+  },
+  {
+    "id": 245,
+    "en": "Let me make sure I understand.",
+    "ja": "理解できているか確認させてください。",
+    "category": "聞き返す・断る・感謝する",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Bring your notebook, but leave your bag here."
+      },
+      {
+        "role": "B",
+        "text": "Let me make sure I understand."
+      },
+      {
+        "role": "A",
+        "text": "Of course. What would you like to check?"
+      },
+      {
+        "role": "B",
+        "text": "I only need my notebook, right?"
+      }
+    ]
+  },
+  {
+    "id": 246,
+    "en": "Thanks for letting me know.",
+    "ja": "教えてくれてありがとう。",
+    "category": "聞き返す・断る・感謝する",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "The meeting has moved to room five."
+      },
+      {
+        "role": "B",
+        "text": "Thanks for letting me know."
+      },
+      {
+        "role": "A",
+        "text": "No problem. It starts in ten minutes."
+      },
+      {
+        "role": "B",
+        "text": "I’ll head there now."
+      }
+    ]
+  },
+  {
+    "id": 247,
+    "en": "I’m sorry for the mix-up.",
+    "ja": "行き違いがあってごめんなさい。",
+    "category": "聞き返す・断る・感謝する",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "I thought we were meeting at the library."
+      },
+      {
+        "role": "B",
+        "text": "I’m sorry for the mix-up."
+      },
+      {
+        "role": "A",
+        "text": "That’s okay. We’re all here now."
+      },
+      {
+        "role": "B",
+        "text": "I’ll check the message more carefully next time."
+      }
+    ]
+  },
+  {
+    "id": 248,
+    "en": "I’d rather not, thanks.",
+    "ja": "遠慮しておきます。ありがとう。",
+    "category": "聞き返す・断る・感謝する",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Would you like to try the climbing wall?"
+      },
+      {
+        "role": "B",
+        "text": "I’d rather not, thanks."
+      },
+      {
+        "role": "A",
+        "text": "No worries. Would you like to watch?"
+      },
+      {
+        "role": "B",
+        "text": "Yes, I’d like that."
+      }
+    ]
+  },
+  {
+    "id": 249,
+    "en": "I’ll clear the table.",
+    "ja": "食卓を片付けます。",
+    "category": "ホームステイ",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "We’ve all finished dinner."
+      },
+      {
+        "role": "B",
+        "text": "I’ll clear the table."
+      },
+      {
+        "role": "A",
+        "text": "Thanks. Put the plates by the sink."
+      },
+      {
+        "role": "B",
+        "text": "Sure. Dinner was lovely."
+      }
+    ]
+  },
+  {
+    "id": 250,
+    "en": "Would you like me to wash up?",
+    "ja": "食器を洗いましょうか？",
+    "category": "ホームステイ",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "There are a few dishes left."
+      },
+      {
+        "role": "B",
+        "text": "Would you like me to wash up?"
+      },
+      {
+        "role": "A",
+        "text": "That would be great. I’ll dry them."
+      },
+      {
+        "role": "B",
+        "text": "Okay. Let’s do it together."
+      }
+    ]
+  },
+  {
+    "id": 251,
+    "en": "Where should I leave my shoes?",
+    "ja": "靴はどこに置けばいいですか？",
+    "category": "ホームステイ",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Welcome home. You can put your bag here."
+      },
+      {
+        "role": "B",
+        "text": "Where should I leave my shoes?"
+      },
+      {
+        "role": "A",
+        "text": "On the shelf by the door, please."
+      },
+      {
+        "role": "B",
+        "text": "Got it. Thank you."
+      }
+    ]
+  },
+  {
+    "id": 252,
+    "en": "Could you wake me up at seven?",
+    "ja": "7時に起こしていただけますか？",
+    "category": "ホームステイ",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "You have an early start tomorrow."
+      },
+      {
+        "role": "B",
+        "text": "Could you wake me up at seven?"
+      },
+      {
+        "role": "A",
+        "text": "Of course. I’ll knock on your door."
+      },
+      {
+        "role": "B",
+        "text": "Thank you. I’ll set my alarm too."
+      }
+    ]
+  },
+  {
+    "id": 253,
+    "en": "What should I bring?",
+    "ja": "何を持っていけばいいですか？",
+    "category": "学校・授業での交流",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "We’re going on a school excursion tomorrow."
+      },
+      {
+        "role": "B",
+        "text": "What should I bring?"
+      },
+      {
+        "role": "A",
+        "text": "Bring a hat, water and your lunch."
+      },
+      {
+        "role": "B",
+        "text": "Okay. I’ll get them ready tonight."
+      }
+    ]
+  },
+  {
+    "id": 254,
+    "en": "Shall we take turns?",
+    "ja": "交代でやろうか？",
+    "category": "学校・授業での交流",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "We only have one microscope."
+      },
+      {
+        "role": "B",
+        "text": "Shall we take turns?"
+      },
+      {
+        "role": "A",
+        "text": "Good idea. You can go first."
+      },
+      {
+        "role": "B",
+        "text": "Thanks. I’ll pass it to you when I’m done."
+      }
+    ]
+  },
+  {
+    "id": 255,
+    "en": "How do you pronounce this word?",
+    "ja": "この単語はどう発音するのですか？",
+    "category": "学校・授業での交流",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "That word is on the next line."
+      },
+      {
+        "role": "B",
+        "text": "How do you pronounce this word?"
+      },
+      {
+        "role": "A",
+        "text": "It’s pronounced “eucalyptus”."
+      },
+      {
+        "role": "B",
+        "text": "Thank you. I’ll say it again."
+      }
+    ]
+  },
+  {
+    "id": 256,
+    "en": "Could I have a smaller portion?",
+    "ja": "量を少なめにしていただけますか？",
+    "category": "カフェ",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Would you like the pasta?"
+      },
+      {
+        "role": "B",
+        "text": "Could I have a smaller portion?"
+      },
+      {
+        "role": "A",
+        "text": "Sure. We can make a smaller serving."
+      },
+      {
+        "role": "B",
+        "text": "Thank you. That would be perfect."
+      }
+    ]
+  },
+  {
+    "id": 257,
+    "en": "Could we have a few more minutes?",
+    "ja": "もう少し時間をいただけますか？",
+    "category": "カフェ",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Are you ready to order?"
+      },
+      {
+        "role": "B",
+        "text": "Could we have a few more minutes?"
+      },
+      {
+        "role": "A",
+        "text": "Of course. Take your time."
+      },
+      {
+        "role": "B",
+        "text": "Thanks. We’re still choosing."
+      }
+    ]
+  },
+  {
+    "id": 258,
+    "en": "Could you check the price for me?",
+    "ja": "値段を確認していただけますか？",
+    "category": "観光",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Did you find what you were looking for?"
+      },
+      {
+        "role": "B",
+        "text": "Could you check the price for me?"
+      },
+      {
+        "role": "A",
+        "text": "Certainly. Let me scan it."
+      },
+      {
+        "role": "B",
+        "text": "Thank you. I couldn’t find the price tag."
+      }
+    ]
+  },
+  {
+    "id": 259,
+    "en": "I’m just looking, thanks.",
+    "ja": "見ているだけです。ありがとう。",
+    "category": "観光",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Can I help you find anything?"
+      },
+      {
+        "role": "B",
+        "text": "I’m just looking, thanks."
+      },
+      {
+        "role": "A",
+        "text": "No worries. Let me know if you need help."
+      },
+      {
+        "role": "B",
+        "text": "Thank you. I will."
+      }
+    ]
+  },
+  {
+    "id": 260,
+    "en": "Which direction should I take?",
+    "ja": "どちらの方向へ行けばいいですか？",
+    "category": "バス・電車での移動",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "You can catch a train to the city from here."
+      },
+      {
+        "role": "B",
+        "text": "Which direction should I take?"
+      },
+      {
+        "role": "A",
+        "text": "Take the train towards Central."
+      },
+      {
+        "role": "B",
+        "text": "Thanks. I’ll check the signs."
+      }
+    ]
+  },
+  {
+    "id": 261,
+    "en": "Have we missed our stop?",
+    "ja": "降りる停留所を通り過ぎてしまった？",
+    "category": "バス・電車での移動",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "I don’t recognise this street."
+      },
+      {
+        "role": "B",
+        "text": "Have we missed our stop?"
+      },
+      {
+        "role": "A",
+        "text": "I’m not sure. Let’s check the stop display."
+      },
+      {
+        "role": "B",
+        "text": "Good idea. We can ask the driver too."
+      }
+    ]
+  },
+  {
+    "id": 262,
+    "en": "How much time do we have?",
+    "ja": "時間はどのくらいありますか？",
+    "category": "バス・電車での移動",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Our train leaves soon."
+      },
+      {
+        "role": "B",
+        "text": "How much time do we have?"
+      },
+      {
+        "role": "A",
+        "text": "About ten minutes."
+      },
+      {
+        "role": "B",
+        "text": "Okay. Let’s go straight to the platform."
+      }
+    ]
+  },
+  {
+    "id": 263,
+    "en": "Could you stay with me until my teacher arrives?",
+    "ja": "先生が来るまで一緒にいてもらえますか？",
+    "category": "体調・困ったとき",
+    "source": "日常の実用表現追加教材",
+    "dialogue": [
+      {
+        "role": "A",
+        "text": "Your teacher is on the way."
+      },
+      {
+        "role": "B",
+        "text": "Could you stay with me until my teacher arrives?"
+      },
+      {
+        "role": "A",
+        "text": "Of course. We can wait here together."
+      },
+      {
+        "role": "B",
+        "text": "Thank you. I feel less worried now."
+      }
+    ]
   }
 ];

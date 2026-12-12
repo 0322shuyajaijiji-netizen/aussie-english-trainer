@@ -108,3 +108,7 @@
 - 221 [質疑応答] Do you mean why we used this material? — なぜこの材料を使ったか、という意味ですか？
 - 222 [質疑応答] We haven’t tested that yet, so we can’t say for sure. — それはまだ検証していないので、確かなことは言えません。
 - 223 [質疑応答] That’s an interesting point. We’d like to investigate it further. — 面白いご指摘です。さらに調べてみたいと思います。
+
+## 2026-12-12：日常の実用表現40件（v3.0）
+
+ID 224〜263として40件を追加しました。会話をつなぐ・予定を決める・説明を求める・学校やホームステイで手伝う・困ったときに相談する表現を収録。全263件。既存223件の英文・訳・会話は変更していません。追加内容は [PRACTICAL_PHRASES.md](PRACTICAL_PHRASES.md) を参照してください。
