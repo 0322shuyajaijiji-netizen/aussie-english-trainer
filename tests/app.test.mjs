@@ -91,7 +91,7 @@ test('音声はen-AU優先、無ければ他の英語。非対応でも照合可
 test('音声認識の成功・ネットワーク失敗・遷移後の遅延コールバック',()=>{
  const b=boot({sr:true});b.click('tab',{value:'speak'});b.click('situation-select',{value:'すべて'});b.click('recognize');const r=b.recognizers[0],result=r.onresult;r.deliver({results:[[{transcript:"How's it going?"}]]});assert.match(b.elements.get('status').innerHTML,/100%/);
  b.click('recognize');b.recognizers[1].onerror({error:'network'});assert.match(b.elements.get('speech-state').textContent,/接続できません/);
- b.click('recognize');const late=b.recognizers[2].onresult;b.click('tab',{value:'home'});assert.doesNotThrow(()=>late({results:[[{transcript:'late'}]]}));assert.match(b.html(),/Australia/);
+ b.click('recognize');const late=b.recognizers[2].onresult;b.click('tab',{value:'home'});assert.doesNotThrow(()=>late({results:[[{transcript:'late'}]]}));assert.match(b.html(),/今日の5分コース/);
 });
 test('教材ロールプレイはA/B両役で一度のスタートから最後まで自動進行',()=>{
  for(const role of ['A','B']){
@@ -202,7 +202,7 @@ test('音声一致は○、不一致は×。ボタンなしで表示が消え、
  b.click('recognize');b.recognizers[1].deliver({results:[[{transcript:'Sorry'}]]});assert.equal(b.elements.get('result-symbol').textContent,'×');b.advanceFeedback();assert.match(b.html(),/Good, yourself/);
 });
 test('正解表示中に別の画面へ移動しても古い自動遷移を実行しない',()=>{
- const b=boot({sr:true});b.click('tab',{value:'quiz'});b.click('situation-select',{value:'すべて'});b.click('quiz-recognize');b.recognizers[0].deliver({results:[[{transcript:'How is it going'}]]});const timer=[...b.timeouts.values()].find(t=>t.ms===1100);b.click('tab',{value:'home'});timer.fn();assert.match(b.html(),/Australia/);assert.equal(b.elements.get('result-feedback').hidden,true);
+ const b=boot({sr:true});b.click('tab',{value:'quiz'});b.click('situation-select',{value:'すべて'});b.click('quiz-recognize');b.recognizers[0].deliver({results:[[{transcript:'How is it going'}]]});const timer=[...b.timeouts.values()].find(t=>t.ms===1100);b.click('tab',{value:'home'});timer.fn();assert.match(b.html(),/今日の5分コース/);assert.equal(b.elements.get('result-feedback').hidden,true);
 });
 test('音声入力画面に手動終了ボタンを出さない',()=>{
  const b=boot({sr:true});for(const value of ['learn','quiz','role']){b.click('tab',{value});assert.doesNotMatch(b.html(),/recognize-stop|recognition-stop|話し終わった/);}
@@ -308,7 +308,7 @@ test('既存129件の学習記録を保持したまま新教材を未学習で�
 test('ホームに記録と苦手を統合し、旧記録URLもホームに案内',()=>{
  const b=boot({hash:'#progress',stored:{star:{54:true},done:{1:true},attempts:{1:2}}});
  assert.doesNotMatch(b.elements.get('nav').innerHTML,/data-value="progress"/);
- assert.match(b.html(),/G’day/);assert.match(b.html(),/学びの足あと/);assert.match(b.html(),/学習記録はこの端末のブラウザに自動保存/);assert.doesNotMatch(b.html(),/記録のバックアップ/);
+ assert.match(b.html(),/今日の5分コース/);assert.doesNotMatch(b.html(),/class="hero"|ひとことから、|今日も声に出そう/);assert.match(b.html(),/class="daily-home-art"/);assert.match(b.html(),/学びの足あと/);assert.match(b.html(),/学習記録はこの端末のブラウザに自動保存/);assert.doesNotMatch(b.html(),/記録のバックアップ/);
  assert.equal((b.html().match(/class="stats"/g)||[]).length,1);
  b.click('select',{id:'54'});assert.match(b.html(),/No. 054/);assert.match(b.html(),/フレーズ学習/);
 });
@@ -358,10 +358,10 @@ test('5分コースは不一致で進まず、一致で保存・自動進行し�
 });
 test('5分で正解した後に移動すると古い自動遷移を実行しない',()=>{
  const b=boot({sr:true});b.click('daily-start');const id=b.saved().daily.ids[0];b.click('daily-recognize');b.recognizers.at(-1).deliver({results:[[{transcript:data.find(p=>p.id===id).en.split(/\s*\/\s*/)[0].replace(/(\S+)\s*\([^)]+\)/g,'$1')}]]});
- const old=[...b.timeouts.values()].find(t=>t.ms===1100);b.click('daily-home');old.fn();assert.match(b.html(),/G’day/);assert.equal(b.saved().daily.completed.length,1);
+ const old=[...b.timeouts.values()].find(t=>t.ms===1100);b.click('daily-home');old.fn();assert.match(b.html(),/今日の5分コース/);assert.equal(b.saved().daily.completed.length,1);
 });
 test('5分の音声認識中にホームへ戻っても遅延結果は記録されない',()=>{
- const b=boot({sr:true});b.click('daily-start');const id=b.saved().daily.ids[0];b.click('daily-recognize');const old=b.recognizers.at(-1);b.click('daily-home');old.deliver({results:[[{transcript:data.find(p=>p.id===id).en.split(/\s*\/\s*/)[0].replace(/(\S+)\s*\([^)]+\)/g,'$1')}]]});assert.equal(b.saved().daily.completed.length,0);assert.match(b.html(),/G’day/);
+ const b=boot({sr:true});b.click('daily-start');const id=b.saved().daily.ids[0];b.click('daily-recognize');const old=b.recognizers.at(-1);b.click('daily-home');old.deliver({results:[[{transcript:data.find(p=>p.id===id).en.split(/\s*\/\s*/)[0].replace(/(\S+)\s*\([^)]+\)/g,'$1')}]]});assert.equal(b.saved().daily.completed.length,0);assert.match(b.html(),/今日の5分コース/);
 });
 test('教材の全会話とExtra Practiceに日本語訳が揃い、生成データと一致する',()=>{
  const b=boot(),dictionary=JSON.parse(read('dialogue-ja.json'));
@@ -474,7 +474,7 @@ test('2027年3月7日のカウントダウンは日本時間の暦日で計算�
 });
 test('ホーム上部に開始日と残り日数を表示し、当日・経過後は研修スタートに切り替える',()=>{
  const b=boot({now:'2026-11-29T00:00:00+09:00'});assert.match(b.html(),/datetime="2027-03-07"/);assert.match(b.html(),/2027年3月7日（日）/);assert.match(b.html(),/日本時間/);assert.match(b.html(),/<strong>98<\/strong>/);
- assert.ok(b.html().indexOf('id="trip-countdown"')<b.html().indexOf('class="hero"'));
+ assert.ok(b.html().indexOf('id="trip-countdown"')<b.html().indexOf('class="daily-home"'));
  for(const now of ['2027-03-07T00:00:00+09:00','2027-03-08T12:00:00+09:00']){
   const done=boot({now});assert.match(done.html(),/研修スタート！/);assert.doesNotMatch(done.html(),/class="countdown-number"|NaN|あと-\d/);
  }
@@ -565,4 +565,18 @@ test('成功表示中にお手本を選び直した場合は自動遷移をキ�
 test('苦手だけ表示中に登録解除して次のカードへ移ると、前の音声入力を破棄する',()=>{
  const b=boot({sr:true,stored:{star:{54:true,55:true}}});b.click('tab',{value:'learn'});b.click('situation-select',{value:'カフェ'});b.change('only-star','',true);b.click('recognize');const r=b.recognizers.at(-1),late=r.onresult;
  b.click('star');assert.equal(r.aborted,true);assert.match(b.html(),/No. 055/);late({results:[[{transcript:data[53].en}]]});assert.equal(b.saved().done?.[54],undefined);assert.equal(b.saved().done?.[55],undefined);
+});
+
+test('苦手フレーズは5分コース直下の独立した一覧に全件を表示する',()=>{
+ const b=boot({stored:{star:Object.fromEntries(data.map(p=>[p.id,true]))}}),html=b.html();
+ const daily=html.indexOf('class="daily-home"'),starred=html.indexOf('id="home-starred"'),trip=html.indexOf('マイトリップ'),records=html.indexOf('class="home-records"');
+ assert.ok(daily>=0&&daily<starred&&starred<trip&&trip<records);assert.equal((html.match(/id="home-starred"/g)||[]).length,1);
+ const list=html.slice(starred,trip);assert.match(list,/id="starred-list"[^>]*tabindex="0"[^>]*role="region"/);assert.equal((list.match(/data-action="select"/g)||[]).length,263);
+ assert.ok(list.includes(data.at(-1).en.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))));
+ const dailyPart=html.slice(daily,starred);assert.match(dailyPart,/assets\/australia.svg/);assert.equal((html.match(/assets\/australia.svg/g)||[]).length,1);assert.match(dailyPart,/<h1[^>]*>今日の5分コース<\/h1>/);
+});
+test('ホームの苦手を選ぶとそのカードを開き、苦手だけを前後に練習できる',()=>{
+ const b=boot({stored:{star:{54:true,263:true},done:{1:true},attempts:{1:4}}});b.click('select',{id:'263'});assert.match(b.html(),/No. 263/);assert.match(b.html(),/2 \/ 2/);
+ b.click('next');assert.match(b.html(),/No. 054/);b.click('star');assert.equal(b.saved().star[54],false);assert.match(b.html(),/No. 263/);assert.match(b.html(),/1 \/ 1/);
+ b.click('tab',{value:'home'});assert.match(b.html(),/id="home-starred"/);assert.match(b.html(),/starred-list/);assert.equal(b.saved().done[1],true);assert.equal(b.saved().attempts[1],4);
 });
