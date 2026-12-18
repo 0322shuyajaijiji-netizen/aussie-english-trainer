@@ -24,10 +24,24 @@ function boot({stored=null,storageFails=false,media=false,sr=false,hash='',getMe
  const ClockDate=clock===null?Date:class extends Date{constructor(...args){super(...(args.length?args:[clock]));}static now(){return clock;}};
  const setNow=value=>{clock=new Date(value).getTime();};
  const storage=new Map(stored?[['aussie-english-v1',JSON.stringify(stored)]]:[]);
+ const entries=[{state:null,hash}];
+ let position=0;
+ function traverse(step){
+  if(!entries[position+step])return;
+  const before=ctx.location.hash,entry=entries[position+=step];
+  ctx.location.hash=entry.hash;
+  events.popstate({state:entry.state});
+  if(before!==entry.hash)events.hashchange();
+ }
  const ctx={console,Blob,Date:ClockDate,Set,Map,Array,Object,String,Number,JSON,Math,Error,RegExp,Promise,
  document:{getElementById:id=>elements.get(id)||null,createElement:tag=>new Element(tag),addEventListener:(t,fn)=>events[t]=fn,hidden:false},
  localStorage:{getItem:k=>{if(storageFails)throw Error('denied');return storage.get(k)||null;},setItem:(k,v)=>{if(storageFails)throw Error('denied');storage.set(k,v);}},
- location:{hash},history:{replaceState(a,b,v){ctx.location.hash=v;}},
+ location:{hash},history:{
+  get state(){return entries[position].state;},
+  replaceState(state,unused,hash=ctx.location.hash){entries[position]={state,hash};ctx.location.hash=hash;},
+  pushState(state,unused,hash=ctx.location.hash){entries.splice(++position,entries.length,{state,hash});ctx.location.hash=hash;},
+  back:()=>traverse(-1),forward:()=>traverse(1)
+ },
  navigator:{mediaDevices:media?{getUserMedia:getMedia||(async()=>{const track={stopped:false,stop(){this.stopped=true;}};tracks.push(track);return {getTracks:()=>[track]};})}:undefined},
  isSecureContext:true,URL:{createObjectURL:b=>{urls.push(b);return `blob:test${++blobId}`;},revokeObjectURL:u=>revokes.push(u)},
  confirm:()=>true,setTimeout:(fn,ms)=>{const id=++timer;timeouts.set(id,{fn:()=>{timeouts.delete(id);fn();},ms});return id;},clearTimeout:id=>timeouts.delete(id),
@@ -579,4 +593,76 @@ test('ホームの苦手を選ぶとそのカードを開き、苦手だけを�
  const b=boot({stored:{star:{54:true,263:true},done:{1:true},attempts:{1:4}}});b.click('select',{id:'263'});assert.match(b.html(),/No. 263/);assert.match(b.html(),/2 \/ 2/);
  b.click('next');assert.match(b.html(),/No. 054/);b.click('star');assert.equal(b.saved().star[54],false);assert.match(b.html(),/No. 263/);assert.match(b.html(),/1 \/ 1/);
  b.click('tab',{value:'home'});assert.match(b.html(),/id="home-starred"/);assert.match(b.html(),/starred-list/);assert.equal(b.saved().done[1],true);assert.equal(b.saved().attempts[1],4);
+});
+
+function drawerIds(b){
+ return [...b.elements.get('phrase-drawer').innerHTML.matchAll(/data-id="(\d+)"/g)].map(m=>Number(m[1]));
+}
+test('ホームから全件を教材順で表示し、カードから一覧の選択行とスクロール位置に戻れる',()=>{
+ const b=boot({hash:'#home',stored:{star:{54:true}}});
+ assert.match(b.elements.get('nav').innerHTML,/>場面別フレーズ</);
+ assert.ok(b.html().indexOf('drawer-open')<b.html().indexOf('YOUR AUSTRALIAN ADVENTURE'));
+ b.click('drawer-open');
+ assert.deepEqual(drawerIds(b),data.map(p=>p.id));
+ const html=b.elements.get('phrase-drawer').innerHTML;
+ assert.ok(html.indexOf(data[0].ja)>=0&&html.indexOf(data[0].ja)<html.indexOf(data[0].en));
+ b.elements.get('drawer-scroll').scrollTop=6700;
+ b.click('drawer-select',{id:'198'});
+ assert.equal(b.ctx.location.hash,'#learn');assert.match(b.html(),/No. 198/);
+ b.click('star');b.click('next');assert.match(b.html(),/No. 199/);
+ b.click('library-back');
+ assert.equal(b.ctx.location.hash,'#home');
+ assert.equal(b.elements.get('drawer-scroll').scrollTop,6700);
+ assert.ok(b.elements.get('drawer-current').focused);
+ assert.equal(b.saved().star[198],true);
+ b.click('drawer-select',{id:'263'});
+ b.ctx.history.back();assert.equal(b.elements.get('phrase-drawer').open,true);
+ b.ctx.history.forward();assert.match(b.html(),/No. 263/);
+ b.ctx.history.back();b.ctx.history.back();assert.equal(b.elements.get('phrase-drawer').open,false);
+ assert.equal(b.elements.get('drawer-toggle').focused,true);
+});
+test('3モードの一覧は場面内のみ。選んだ教材を同じモードで開き、前の問題の解答を残さない',()=>{
+ for(const mode of ['learn','quiz','role']){
+  const b=boot();b.click('tab',{value:mode});
+  assert.doesNotMatch(b.html(),/drawer-open/);
+  b.click('situation-select',{value:'カフェ'});
+  assert.doesNotMatch(b.html(),/phrase-index/);
+  if(mode==='quiz'){b.click('quiz-reveal');b.click('quiz-wrong');}
+  if(mode==='role')b.click('role-branch');
+  b.click('drawer-open');
+  assert.deepEqual(drawerIds(b),data.filter(p=>p.category==='カフェ').map(p=>p.id));
+  b.click('drawer-select',{id:'1'});assert.equal(b.elements.get('phrase-drawer').open,true);
+  b.click('drawer-select',{id:'257'});
+  assert.equal(b.ctx.location.hash,'#'+mode);assert.match(b.html(),/No. 257/);
+  assert.ok(b.html().includes(data[256].ja));
+  if(mode==='quiz'){
+   assert.doesNotMatch(b.html(),/解答例|quiz-next/);
+   b.click('quiz-reveal');b.click('quiz-correct');assert.equal(b.saved().quiz['257:en'].correct,1);
+  }
+  if(mode==='role'){assert.match(b.html(),/full-script/);assert.doesNotMatch(b.html(),/分岐シナリオ/);}
+ }
+});
+test('苦手・新着の絞り込みと非表示は場面別の一覧だけに適用される',()=>{
+ const b=boot({stored:{star:{23:true,224:true,260:true}}});
+ b.click('tab',{value:'learn'});b.click('review-new');b.click('toggle-en');b.change('only-star','',true);
+ b.click('drawer-open');assert.deepEqual(drawerIds(b),[224,260]);
+ assert.match(b.elements.get('phrase-drawer').innerHTML,/英文を非表示/);
+ b.click('drawer-close');b.click('tab',{value:'home'});b.click('drawer-open');
+ assert.equal(drawerIds(b).length,data.length);assert.ok(b.elements.get('phrase-drawer').innerHTML.includes(data[0].en));
+ b.click('drawer-select',{id:'1'});assert.ok(b.html().includes(data[0].en));assert.match(b.html(),/1 \/ 263/);
+});
+test('一覧を開くと会話は一時停止。古い音声入力で別のフレーズを採点しない',()=>{
+ for(const mode of ['learn','quiz','role']){
+  const b=boot({sr:true});b.click('tab',{value:mode});b.click('situation-select',{value:'カフェ'});
+  if(mode==='role')b.change('my-role','A');
+  b.click({learn:'recognize',quiz:'quiz-recognize',role:'conversation-start'}[mode]);
+  const mic=b.recognizers.at(-1),late=mic.onresult;
+  b.click('drawer-open');assert.equal(mic.aborted,true);
+  if(mode==='role'){
+   b.click('drawer-close');assert.match(b.html(),/再開/);b.click('drawer-open');
+  }
+  b.click('drawer-select',{id:'55'});
+  late({results:[[{transcript:data[53].en}]]});b.advanceFeedback();
+  assert.match(b.html(),/No. 0?55/);assert.deepEqual(b.saved(),{});
+ }
 });
