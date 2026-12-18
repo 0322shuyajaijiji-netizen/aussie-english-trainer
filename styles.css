@@ -66,6 +66,8 @@
 .drawer-toggle,.drawer-close{width:44px;height:44px;flex:none;padding:0;border-radius:13px}
 .drawer-toggle{background:var(--mode);color:white;border-color:var(--mode);box-shadow:0 3px 7px #153f481a}
 .drawer-toggle .ui-icon{width:23px;height:23px;stroke-width:2}
+.home-top .drawer-toggle{width:auto;height:auto;padding:9px 15px;gap:8px;font-size:15px;font-weight:700;white-space:nowrap}
+.home-top .drawer-toggle .ui-icon{width:19px;height:19px}
 button.drawer-toggle:hover:not(:disabled){background:var(--mode);border-color:var(--mode);filter:brightness(.91)}
 .lesson-toolbar.library-toolbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:14;margin:-10px 0 6px;padding:10px 0 12px;background:var(--paper)}
 .library-back{color:var(--mode);border-color:var(--mode-line);gap:7px;padding:9px 12px}
@@ -118,10 +120,13 @@ html:has(#phrase-drawer[open]),body:has(#phrase-drawer[open]){overflow:hidden;ov
 @media(max-width:1150px) and (min-width:861px){
  #nav button{padding-inline:7px;gap:7px}
 }
+@media(max-width:560px){
+ .home-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;margin-top:-7px;margin-bottom:12px}
+ .home-top .drawer-toggle{grid-row:span 2;padding-inline:12px;font-size:14px}
+ .home-top .eyebrow{align-self:end;text-align:right;margin:0;font-size:clamp(10px,2.85vw,12px);letter-spacing:.45px;text-wrap:balance}
+ .home-top .pill{align-self:start;justify-self:end;padding:0;font-size:12px}
+}
 @media(max-width:480px){
- .home-top{gap:9px;margin-top:-7px;margin-bottom:12px}
- .home-top .eyebrow{font-size:clamp(10px,2.75vw,12px);letter-spacing:.55px;text-wrap:balance}
- .home-top .pill{padding-left:0;font-size:clamp(10px,2.75vw,12px)}
  .lesson-head{gap:12px;margin-bottom:15px}
  .lesson-head .eyebrow{font-size:11px;letter-spacing:.9px}
  .lesson-head h1{font-size:23px;line-height:1.4}
@@ -131,6 +136,9 @@ html:has(#phrase-drawer[open]),body:has(#phrase-drawer[open]){overflow:hidden;ov
  .drawer-number{width:36px;height:36px;border-radius:10px;font-size:12px}
 }
 @media(max-width:360px){
+ .home-top{column-gap:8px}
+ .home-top .drawer-toggle{padding-inline:9px;gap:5px;font-size:13px}
+ .home-top .eyebrow{letter-spacing:0}
  .layout>aside{padding-inline:5px}
  #nav{gap:1px}
  .library-back{padding-inline:7px;gap:5px}

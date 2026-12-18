@@ -149,8 +149,10 @@ function lessonTitle(){
  return category==='すべて'?'すべてのフレーズ':category;
 }
 function drawerButton(count){
- const label=tab==='home'?'全フレーズ一覧を開く':'フレーズ一覧を開く';
- return button('drawer-open',icon('menu'),'drawer-toggle',
+ const home=tab==='home';
+ const label=home?'All Phrases 全フレーズ一覧を開く':'フレーズ一覧を開く';
+ const content=icon('menu')+(home?'<span lang="en">All Phrases</span>':'');
+ return button('drawer-open',content,'drawer-toggle',
   `id="drawer-toggle" aria-label="${label}（${count} フレーズ）" title="${label}" aria-haspopup="dialog" aria-controls="phrase-drawer" aria-expanded="false" ${count?'':'disabled'}`);
 }
 function drawerScope(){
